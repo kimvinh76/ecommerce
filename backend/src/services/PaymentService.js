@@ -354,6 +354,20 @@ export async function createPaymentService(orderId, customerId, reqLike = {}) {
     };
   }
 
+  const requestedFallback = String(
+    reqLike?.body?.fallback || reqLike?.query?.fallback || "",
+  )
+    .trim()
+    .toLowerCase();
+
+  // Nếu người dùng chủ động xác nhận chuyển từ MoMo sang Chuyển khoản VietQR
+  if (order.paymentMethod === "MOMO" && requestedFallback === "vietqr") {
+    order.paymentMethod = "PAYOS";
+    order.paymentLink = undefined;
+    order.paymentLinkId = undefined;
+    await order.save();
+  }
+
   if (order.paymentMethod === "MOMO") {
     // MoMo: neu da co link con hop le thi dung lai, tranh tao giao dich trung lap.
     const clientIp = getClientIp(reqLike);
@@ -411,11 +425,17 @@ export async function createPaymentService(orderId, customerId, reqLike = {}) {
         qrCodeUrl,
       };
     } catch (momoErr) {
-      // Nếu MoMo Sandbox bảo trì/chặn (VD: 403), tự động chuyển sang thanh toán VietQR.
+      // Không tự ý nhảy sang VietQR; trả mã lỗi có cấu trúc để FE hỏi ý kiến khách hàng.
       console.warn(
-        "[momo] Gateway unavailable, falling back to VietQR:",
+        "[momo] Gateway unavailable:",
         momoErr?.message || momoErr,
       );
+      const err = new Error(
+        "Cổng thanh toán MoMo đang tạm bảo trì hoặc không khả dụng. Bạn có thể chuyển sang Chuyển khoản ngân hàng (VietQR).",
+      );
+      err.code = "MOMO_UNAVAILABLE";
+      err.fallbackAvailable = true;
+      throw err;
     }
   }
   const { orderCode, content, qrCodeUrl, bank } =

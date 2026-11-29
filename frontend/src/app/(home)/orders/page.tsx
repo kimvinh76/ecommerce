@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Swal from "sweetalert2";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -312,6 +313,32 @@ const onSubmit = async (data: OrderPayload) => {
     if (res.paymentMethod === "MOMO") {
       const paymentRes = await createPayment(res._id);
       if (!paymentRes?.ok) {
+        if (
+          paymentRes?.code === "MOMO_UNAVAILABLE" ||
+          paymentRes?.fallbackAvailable
+        ) {
+          const confirmSwitch = await Swal.fire({
+            icon: "warning",
+            title: "Cổng MoMo đang tạm bảo trì",
+            text: "Hiện không thể kết nối cổng thanh toán MoMo. Bạn có muốn chuyển đơn hàng này sang Chuyển khoản ngân hàng (VietQR) để thanh toán ngay không?",
+            showCancelButton: true,
+            confirmButtonText: "Chuyển sang VietQR",
+            cancelButtonText: "Để sau (Xem đơn hàng)",
+            confirmButtonColor: "#2563eb",
+          });
+
+          if (confirmSwitch.isConfirmed) {
+            const qrRes = await createPayment(res._id, { fallback: "vietqr" });
+            if (qrRes?.ok) {
+              toast.success("Đã chuyển sang thanh toán Chuyển khoản VietQR.");
+              router.push(`/payment/transfer/${res._id}`);
+              return;
+            }
+            toast.error(qrRes?.message || "Không thể tạo mã VietQR");
+          }
+          router.push(`/orders/${res._id}`);
+          return;
+        }
         const errorMessage =
           paymentRes && "message" in paymentRes
             ? paymentRes.message

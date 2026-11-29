@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Swal from "sweetalert2";
 import Image from "next/image";
 import {
   CheckCircle2,
@@ -208,6 +209,33 @@ export default function OrderOrderDetailPage() {
       if (order.paymentMethod === "MOMO") {
         const paymentRes = await createPayment(order._id);
         if (!paymentRes?.ok) {
+          if (
+            paymentRes?.code === "MOMO_UNAVAILABLE" ||
+            paymentRes?.fallbackAvailable
+          ) {
+            const confirmSwitch = await Swal.fire({
+              icon: "warning",
+              title: "Cổng MoMo đang tạm bảo trì",
+              text: "Hiện không thể kết nối cổng thanh toán MoMo. Bạn có muốn chuyển sang Chuyển khoản ngân hàng (VietQR) để thanh toán ngay không?",
+              showCancelButton: true,
+              confirmButtonText: "Chuyển sang VietQR",
+              cancelButtonText: "Đóng",
+              confirmButtonColor: "#2563eb",
+            });
+
+            if (confirmSwitch.isConfirmed) {
+              const qrRes = await createPayment(order._id, {
+                fallback: "vietqr",
+              });
+              if (qrRes?.ok) {
+                toast.success("Đã chuyển sang thanh toán Chuyển khoản VietQR.");
+                router.push(`/payment/transfer/${order._id}`);
+                return;
+              }
+              toast.error(qrRes?.message || "Không thể tạo mã VietQR");
+            }
+            return;
+          }
           toast.error(
             (paymentRes && "message" in paymentRes ? paymentRes.message : "") ||
               "Không thể tạo thanh toán MoMo",

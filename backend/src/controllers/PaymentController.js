@@ -12,7 +12,12 @@ export async function createPayment(req, res) {
     const payment = await createPaymentService(req.params.id, req.user.id, req);
     return res.status(200).json({ ok: true, payment });
   } catch (err) {
-    return res.status(400).json({ ok: false, message: err.message });
+    return res.status(400).json({
+      ok: false,
+      code: err?.code || "PAYMENT_ERROR",
+      fallbackAvailable: Boolean(err?.fallbackAvailable),
+      message: err?.message || "Không thể tạo giao dịch thanh toán",
+    });
   }
 }
 export async function webhookController(req, res) {
