@@ -24,6 +24,16 @@ function normalizeOrderCode(order) {
   );
 }
 
+function isHostMatch(rawUrl, allowedHost) {
+  try {
+    const hostname = new URL(String(rawUrl)).hostname.toLowerCase();
+    const normalizedAllowedHost = String(allowedHost).toLowerCase();
+    return hostname === normalizedAllowedHost;
+  } catch {
+    return false;
+  }
+}
+
 function buildTransferContent(orderCode) {
   return `SUPERBOOK-${orderCode}`;
 }
@@ -328,7 +338,7 @@ export async function createPaymentService(orderId, customerId, reqLike = {}) {
     // Nếu đơn chưa failed và đã có link MoMo hợp lệ, reuse link cũ để tránh tạo giao dịch trùng.
     const isExistingMomoLink =
       Boolean(order.paymentLink && order.paymentLinkId) &&
-      !String(order.paymentLink).includes("img.vietqr.io");
+      !isHostMatch(order.paymentLink, "img.vietqr.io");
     const canReusePaymentLink =
       order.paymentStatus !== "failed" &&
       order.paymentStatus !== "paid" &&
