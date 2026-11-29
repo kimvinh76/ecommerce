@@ -158,16 +158,19 @@ function resolveMomoRequestType(reqLike = {}) {
 async function createMomoPayment(order, reqLike = {}, options = {}) {
   // Tao giao dich MoMo: build payload, ky request va goi API sandbox.
   const { forceNewOrderId = false } = options;
-  const endpoint =
+  const endpoint = String(
     process.env.MOMO_ENDPOINT ||
-    "https://test-payment.momo.vn/v2/gateway/api/create";
-  const partnerCode = process.env.MOMO_PARTNER_CODE;
-  const accessKey = process.env.MOMO_ACCESS_KEY;
-  const secretKey = process.env.MOMO_SECRET_KEY;
+      "https://test-payment.momo.vn/v2/gateway/api/create",
+  ).trim();
+  const partnerCode = String(process.env.MOMO_PARTNER_CODE || "").trim();
+  const accessKey = String(process.env.MOMO_ACCESS_KEY || "").trim();
+  const secretKey = String(process.env.MOMO_SECRET_KEY || "").trim();
   const defaultReturnUrl = `http://localhost:${process.env.PORTBE || 8080}${process.env.API_TAG || "/api/v1"}/payment/momo-return`;
   const defaultIpnUrl = `http://localhost:${process.env.PORTBE || 8080}${process.env.API_TAG || "/api/v1"}/payment/momo-ipn`;
-  const redirectUrl = process.env.MOMO_RETURN_URL || defaultReturnUrl;
-  const ipnUrl = process.env.MOMO_IPN_URL || defaultIpnUrl;
+  const redirectUrl = String(
+    process.env.MOMO_RETURN_URL || defaultReturnUrl,
+  ).trim();
+  const ipnUrl = String(process.env.MOMO_IPN_URL || defaultIpnUrl).trim();
 
   const isPlaceholder = (value) =>
     !value || String(value).trim().startsWith("YOUR_");
@@ -228,11 +231,31 @@ async function createMomoPayment(order, reqLike = {}, options = {}) {
   let result;
   try {
     const response = await axios.post(endpoint, payload, {
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      },
       timeout: 15000,
     });
     result = response?.data;
   } catch (error) {
+    const rawData = error?.response?.data;
+    const dataPreview =
+      typeof rawData === "string"
+        ? rawData.slice(0, 300)
+        : JSON.stringify(rawData || {}).slice(0, 300);
+    console.error("[momo] gateway error detail", {
+      status: error?.response?.status,
+      server: error?.response?.headers?.server,
+      cfRay: error?.response?.headers?.["cf-ray"],
+      contentType: error?.response?.headers?.["content-type"],
+      endpoint,
+      partnerCode,
+      requestType,
+      dataPreview,
+    });
     const gatewayMessage =
       error?.response?.data?.message || error?.message || "MoMo gateway error";
     throw new Error(`Khong tao duoc giao dich MoMo: ${gatewayMessage}`);
