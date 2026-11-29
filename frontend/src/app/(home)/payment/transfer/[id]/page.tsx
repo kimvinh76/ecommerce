@@ -192,6 +192,7 @@ export default function TransferPaymentPage() {
                   alt="QR chuyển khoản"
                   width={320}
                   height={320}
+                  unoptimized
                   className="w-full max-w-xs h-auto"
                 />
               ) : (

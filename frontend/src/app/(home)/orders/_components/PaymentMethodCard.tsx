@@ -16,28 +16,40 @@ interface PaymentMethodCardProps {
 const PaymentOption = ({
   value,
   label,
+  description,
+  badge,
   icon,
   selected,
 }: {
   value: string;
   label: string;
+  description?: string;
+  badge?: string;
   icon: React.ReactNode;
   selected: string;
 }) => (
-  <div
-    className={`relative flex items-center justify-between space-x-2 border p-3 rounded-lg cursor-pointer transition-all ${selected === value ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600" : "border-gray-200 hover:border-gray-300"}`}
+  <label
+    htmlFor={value}
+    className={`relative flex items-start justify-between space-x-2 border p-3.5 rounded-lg cursor-pointer transition-all ${selected === value ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600" : "border-gray-200 hover:border-gray-300"}`}
   >
-    <div className="flex items-center space-x-3 w-full">
-      <RadioGroupItem value={value} id={value} />
-      <label
-        htmlFor={value}
-        className="cursor-pointer flex-1 flex items-center gap-2"
-      >
-        {icon}{" "}
-        <span className="font-medium text-gray-900 text-sm">{label}</span>
-      </label>
+    <div className="flex items-start space-x-3 w-full">
+      <RadioGroupItem value={value} id={value} className="mt-0.5" />
+      <div className="flex-1">
+        <div className="flex items-center gap-2 flex-wrap">
+          {icon}
+          <span className="font-medium text-gray-900 text-sm">{label}</span>
+          {badge ? (
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+              {badge}
+            </span>
+          ) : null}
+        </div>
+        {description ? (
+          <p className="text-xs text-gray-500 mt-1">{description}</p>
+        ) : null}
+      </div>
     </div>
-  </div>
+  </label>
 );
 
 export const PaymentMethodCard: React.FC<PaymentMethodCardProps> = ({ control }) => {
@@ -56,19 +68,29 @@ export const PaymentMethodCard: React.FC<PaymentMethodCardProps> = ({ control })
           render={({ field }) => (
             <RadioGroup
               onValueChange={field.onChange}
-              defaultValue={field.value}
+              value={field.value}
               className="grid gap-3"
             >
               <PaymentOption
                 value="COD"
                 label="Thanh toán khi nhận hàng (COD)"
+                description="Thanh toán tiền mặt trực tiếp cho nhân viên giao hàng."
                 icon={<Banknote className="text-orange-600 w-5 h-5" />}
                 selected={field.value}
               />
               <PaymentOption
+                value="PAYOS"
+                label="Chuyển khoản ngân hàng (VietQR)"
+                description="Quét mã QR ngân hàng 24/7, tự động điền số tiền và nội dung."
+                badge="Khuyên dùng"
+                icon={<QrCode className="text-blue-600 w-5 h-5" />}
+                selected={field.value}
+              />
+              <PaymentOption
                 value="MOMO"
-                label="Thanh toán MoMo"
-                icon={<QrCode className="text-green-600 w-5 h-5" />}
+                label="Ví điện tử MoMo (Sandbox)"
+                description="Thanh toán qua cổng MoMo (hỗ trợ chuyển sang VietQR nếu bảo trì)."
+                icon={<Wallet className="text-pink-600 w-5 h-5" />}
                 selected={field.value}
               />
             </RadioGroup>

@@ -20,19 +20,45 @@ export interface QrPaymentInfo {
   message?: string;
 }
 
-export async function createPayment(id: string): Promise<{ ok: boolean; payment?: QrPaymentInfo; message?: string }> {
+export interface CreatePaymentResponse {
+  ok: boolean;
+  payment?: QrPaymentInfo;
+  code?: string;
+  fallbackAvailable?: boolean;
+  message?: string;
+}
+
+export async function createPayment(
+  id: string,
+  options?: { fallback?: "vietqr" },
+): Promise<CreatePaymentResponse> {
   try {
-    const res = await api.post(`/payment/create/${id}`);
+    const res = await api.post(
+      `/payment/create/${id}`,
+      options?.fallback ? { fallback: options.fallback } : {},
+    );
     // Normalize response shape to a consistent union
     const data = res.data;
     if (data && typeof data.ok === "boolean") {
-      return { ok: data.ok, payment: data.payment, message: data.message };
+      return {
+        ok: data.ok,
+        payment: data.payment,
+        code: data.code,
+        fallbackAvailable: data.fallbackAvailable,
+        message: data.message,
+      };
     }
     // Fallback: assume success with payment payload
     return { ok: true, payment: data as QrPaymentInfo };
   } catch (error: any) {
-    const message = error?.response?.data?.message || "Không thể tạo thanh toán";
-    return { ok: false, message };
+    const resData = error?.response?.data;
+    const message = resData?.message || "Không thể tạo thanh toán";
+    return {
+      ok: false,
+      code: resData?.code,
+      fallbackAvailable: Boolean(resData?.fallbackAvailable),
+      message,
+    };
   }
 }
 
