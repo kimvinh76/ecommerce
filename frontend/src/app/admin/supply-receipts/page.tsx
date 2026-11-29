@@ -22,7 +22,7 @@ export default function SupplyReceiptsPage() {
   const [editing, setEditing] = useState<SupplyReceipt | null>(null);
 
   // --- SWR Hooks ---
-  const { data: rawSuppliers = [] } = useSWR("/suppliers", supplierServices.getAllSuppliers);
+  const { data: rawSuppliers = [] } = useSWR("/suppliers", () => supplierServices.getAllSuppliers());
   const suppliers: Supplier[] = (rawSuppliers as any).data || rawSuppliers || [];
   const mappedSuppliers = suppliers.map((s: any) => ({ id: s._id || s.id, name: s.name, phone: s.phone, email: s.email, address: s.address }));
 
@@ -72,7 +72,10 @@ export default function SupplyReceiptsPage() {
     })),
   }));
 
-  const totalItems = receiptsResponse?.pagination?.totalItems || receipts.length;
+  const totalItems =
+    receiptsResponse?.pagination?.totalItems ??
+    (receiptsResponse?.pagination as any)?.total ??
+    receipts.length;
   
   const statusCounts = {
     all: allReceipts.length,
