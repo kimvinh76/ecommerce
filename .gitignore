@@ -84,3 +84,7 @@ docs/_build/
 /backend/dist
 /frontend/build
 /frontend/dist
+
+# Local documents
+CV_*.html
+CV_*.pdf
