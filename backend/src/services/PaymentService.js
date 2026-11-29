@@ -325,11 +325,14 @@ export async function createPaymentService(orderId, customerId, reqLike = {}) {
     // MoMo: neu da co link con hop le thi dung lai, tranh tao giao dich trung lap.
     const clientIp = getClientIp(reqLike);
 
-    // Nếu đơn chưa failed và đã có link, reuse link cũ để tránh tạo giao dịch trùng.
+    // Nếu đơn chưa failed và đã có link MoMo hợp lệ, reuse link cũ để tránh tạo giao dịch trùng.
+    const isExistingMomoLink =
+      Boolean(order.paymentLink && order.paymentLinkId) &&
+      !String(order.paymentLink).includes("img.vietqr.io");
     const canReusePaymentLink =
       order.paymentStatus !== "failed" &&
       order.paymentStatus !== "paid" &&
-      Boolean(order.paymentLink && order.paymentLinkId);
+      isExistingMomoLink;
 
     if (canReusePaymentLink) {
       return {
@@ -344,35 +347,43 @@ export async function createPaymentService(orderId, customerId, reqLike = {}) {
 
     // Đơn failed thì tạo orderId gateway mới để thanh toán lại.
     const shouldForceNewMomoOrderId = order.paymentStatus === "failed";
-    const { paymentUrl, orderId, requestId, deeplink, qrCodeUrl } =
-      await createMomoPayment(order, reqLike, {
-        forceNewOrderId: shouldForceNewMomoOrderId,
+    try {
+      const { paymentUrl, orderId, requestId, deeplink, qrCodeUrl } =
+        await createMomoPayment(order, reqLike, {
+          forceNewOrderId: shouldForceNewMomoOrderId,
+        });
+
+      console.log("[momo] create payment", {
+        orderId: String(order._id),
+        momoOrderId: orderId,
+        requestId,
+        amount: order.totalAmount,
+        clientIp,
+        requestType: resolveMomoRequestType(reqLike),
+        returnUrl: process.env.MOMO_RETURN_URL,
+        partnerCode: process.env.MOMO_PARTNER_CODE,
       });
 
-    console.log("[momo] create payment", {
-      orderId: String(order._id),
-      momoOrderId: orderId,
-      requestId,
-      amount: order.totalAmount,
-      clientIp,
-      requestType: resolveMomoRequestType(reqLike),
-      returnUrl: process.env.MOMO_RETURN_URL,
-      partnerCode: process.env.MOMO_PARTNER_CODE,
-    });
+      order.payosOrderId = Number(orderId);
+      order.paymentLink = paymentUrl;
+      order.paymentLinkId = requestId;
+      await order.save();
 
-    order.payosOrderId = Number(orderId);
-    order.paymentLink = paymentUrl;
-    order.paymentLinkId = requestId;
-    await order.save();
-
-    return {
-      orderId: order._id,
-      orderCode: orderId,
-      amount: order.totalAmount,
-      paymentUrl,
-      deeplink,
-      qrCodeUrl,
-    };
+      return {
+        orderId: order._id,
+        orderCode: orderId,
+        amount: order.totalAmount,
+        paymentUrl,
+        deeplink,
+        qrCodeUrl,
+      };
+    } catch (momoErr) {
+      // Nếu MoMo Sandbox bảo trì/chặn (VD: 403), tự động chuyển sang thanh toán VietQR.
+      console.warn(
+        "[momo] Gateway unavailable, falling back to VietQR:",
+        momoErr?.message || momoErr,
+      );
+    }
   }
   const { orderCode, content, qrCodeUrl, bank } =
     createQrTransferPayment(order);

@@ -62,6 +62,7 @@ export async function getAllSupplyReceiptsService(page = 1, limit = 10, status =
       page: parseInt(page),
       limit: parseInt(limit),
       total,
+      totalItems: total,
       totalPages: Math.ceil(total / limit)
     }
   };
