@@ -1,0 +1,74 @@
+# 🧪 03. Bộ Kịch bản Kiểm thử Nghiệm thu (UAT Test Cases) & Báo cáo Lỗi Thực tế
+
+> **Dự án:** Super Book — Nền tảng Thương mại Điện tử Bán Sách  
+> **Môi trường kiểm thử:** Live Demo ([https://ecommerce-1-rkc0.onrender.com](https://ecommerce-1-rkc0.onrender.com)) & Local (MoMo Sandbox)  
+> **Vai trò:** Business Analyst / UAT Verification  
+> ⬅️ Quay lại [Hồ sơ BA (README_BA)](../README_BA.md) | 📘 Xem [SRS & AC](./01_SRS_USER_STORIES_AC.md) | 📐 Xem [Sơ đồ Nghiệp vụ](./02_DIAGRAMS.md)
+
+---
+
+## 1. Ma trận Kịch bản Kiểm thử UAT (26 Test Cases)
+
+### A. Giỏ hàng, Đặt hàng & Thanh toán (COD / VietQR / MoMo Fallback)
+
+| TC ID | Loại | Kịch bản kiểm thử | Điều kiện đầu vào | Các bước thực hiện | Kết quả mong đợi (Expected Result) | Trạng thái | Minh chứng |
+|---|---|---|---|---|---|---|---|
+| **UAT-01** | Happy | Gộp giỏ hàng Khách vãng lai → Thành viên | Chưa đăng nhập, thêm 2 sách vào giỏ | Đăng nhập tài khoản user hợp lệ → mở Giỏ hàng | 2 sách từ giỏ tạm được gộp vào giỏ tài khoản, tổng số lượng & tổng tiền đúng. | `Pass` | *(Gắn ảnh)* |
+| **UAT-02** | Edge | Sách trong giỏ bị Admin xóa mềm (`isDeleted`) | Giỏ có sách A; Admin xóa sách A | Khách tải lại trang Giỏ hàng / vào Checkout | Sách A tự động bị loại khỏi giỏ, tổng tiền được tính lại chính xác. | `Pass` | *(Gắn ảnh)* |
+| **UAT-03** | Happy | Đặt hàng thành công với phương thức **COD** | Giỏ có sách còn tồn kho | Vào Checkout → điền địa chỉ → chọn **COD** → bấm "Đặt hàng" | Tạo đơn `pending / unpaid`, trừ tồn kho sách tương ứng, chuyển sang `/orders/[id]`. | `Pass` | *(Gắn ảnh)* |
+| **UAT-04** | Edge | Đặt hàng vượt quá số lượng tồn kho | Sách còn 2 cuốn; khách đặt 5 cuốn | Vào Checkout → bấm "Đặt hàng" | Transaction rollback, không tạo đơn, hiện lỗi *"Sách ... không đủ hàng"*, tồn kho giữ nguyên 2. | `Pass` | *(Gắn ảnh)* |
+| **UAT-05** | Happy | Đặt hàng bằng **Chuyển khoản ngân hàng (VietQR)** | Giỏ hợp lệ | Chọn **Chuyển khoản ngân hàng (VietQR)** → bấm "Đặt hàng" | Chuyển sang `/payment/transfer/[id]`, hiển thị rõ mã QR SVG, số tiền và nội dung `SUPERBOOK-xxx`. | `Pass` | *(Gắn ảnh)* |
+| **UAT-06** | Happy | Xác nhận thanh toán trên trang VietQR | Đang ở `/payment/transfer/[id]` | Bấm nút **"Tôi đã chuyển khoản"** | Đơn chuyển sang `paymentStatus = paid`, `purchaseStatus = processing`, chuyển về `/orders/[id]`. | `Pass` | *(Gắn ảnh)* |
+| **UAT-07** | Edge | Hủy thanh toán trên trang VietQR | Đang ở `/payment/transfer/[id]` | Bấm nút **"Hủy thanh toán"** | Trạng thái thanh toán cập nhật, chuyển về `/orders/[id]` và cho phép thao tác tiếp theo đúng quy tắc. | `Pass` | *(Gắn ảnh)* |
+| **UAT-08** | Happy | Thanh toán **MoMo Sandbox** (Môi trường Local IP VN) | Chạy BE/FE local, cấu hình `.env` MoMo | Chọn **Ví điện tử MoMo** → bấm "Đặt hàng" | BE gọi MoMo nhận `200 OK`, chuyển hướng sang trang thanh toán MoMo Sandbox. | `Pass` | *(Gắn ảnh)* |
+| **UAT-09** | Edge | **MoMo bảo trì (403 trên Render)** → Khách đồng ý chuyển VietQR | Môi trường Render (MoMo trả 403) | Chọn **MoMo** → bấm "Đặt hàng" → bấm **"Chuyển sang VietQR"** trên Popup | Hiện popup hỏi ý kiến (không tự nhảy trang); sau khi đồng ý, đơn đổi sang `PAYOS` và mở trang mã QR. | `Pass` | *(Gắn ảnh)* |
+| **UAT-10** | Edge | **MoMo bảo trì (403)** → Khách bấm "Để sau" | Môi trường Render (MoMo trả 403) | Chọn **MoMo** → bấm "Đặt hàng" → bấm **"Để sau (Xem đơn hàng)"** | Không mở trang QR, điều hướng về `/orders/[id]` ở trạng thái `pending / unpaid`. | `Pass` | *(Gắn ảnh)* |
+| **UAT-11** | Edge | Hủy đơn hàng ở trạng thái `processing` / `delivery` | Đơn có 3 cuốn sách A (tồn kho hiện tại = 7) | Admin chuyển đơn sang `canceled` | Đơn chuyển `canceled`, tồn kho sách A tự động cộng lại thành **10**. | `Pass` | *(Gắn ảnh)* |
+| **UAT-12** | Negative | Chuyển trạng thái đơn trái quy tắc (`completed` → `canceled`) | Đơn đã ở trạng thái `completed` | Gửi yêu cầu đổi trạng thái sang `canceled` | Hệ thống từ chối: *"Không thể chuyển từ completed sang canceled"*. | `Pass` | *(Gắn ảnh)* |
+
+---
+
+### B. Sự kiện Khuyến mại (Events) & Mã giảm giá (Coupons)
+
+| TC ID | Loại | Kịch bản kiểm thử | Điều kiện đầu vào | Các bước thực hiện | Kết quả mong đợi (Expected Result) | Trạng thái | Minh chứng |
+|---|---|---|---|---|---|---|---|
+| **UAT-13** | Happy | Tạo sự kiện giảm giá theo **Sản phẩm cụ thể** (`products`) | Admin đăng nhập | Vào `/admin/events` → Tạo mới → chọn `products` + 2 sách → Lưu | DB lưu đúng mảng `bookIds` (2 phần tử), 2 sách hiển thị giá giảm ngoài Storefront. | `Pass` | *(Gắn ảnh)* |
+| **UAT-14** | Happy | Tạo sự kiện giảm giá theo **Danh mục** (`categories`) | Admin đăng nhập | Tạo mới → chọn `categories` + 1 danh mục → Lưu | DB lưu đúng mảng `categoryIds`, toàn bộ sách trong danh mục hiển thị giá giảm. | `Pass` | *(Gắn ảnh)* |
+| **UAT-15** | Edge | 1 sách thuộc **2 sự kiện `active` cùng lúc** (10% và 25%) | Sách A nằm trong Event 1 (`all`, 10%) và Event 2 (`products`, 25%) | Xem trang sản phẩm, Giỏ hàng và Checkout | Hệ thống tự động áp **25%** (mức cao nhất), giá nhất quán từ trang sách → giỏ → đơn hàng. | `Pass` | *(Gắn ảnh)* |
+| **UAT-16** | Happy | Áp **Coupon** hợp lệ (`percent` có `maxDiscount`) | Coupon giảm 20%, tối đa 50.000đ, đơn tối thiểu 200.000đ; Giỏ = 400.000đ | Nhập mã tại Checkout → bấm "Áp dụng" | Giảm đúng **50.000đ** (bị chặn bởi `maxDiscount`, không phải 80.000đ), tổng còn 350.000đ. | `Pass` | *(Gắn ảnh)* |
+| **UAT-17** | Negative | Áp Coupon chưa đủ giá trị đơn tối thiểu | Coupon yêu cầu đơn >= 300.000đ; Giỏ = 150.000đ | Nhập mã tại Checkout → bấm "Áp dụng" | Từ chối áp mã, báo rõ *"Đơn hàng tối thiểu 300.000đ mới được áp mã"*. | `Pass` | *(Gắn ảnh)* |
+| **UAT-18** | Negative | Áp Coupon đã hết hạn hoặc hết lượt sử dụng | Coupon có `endDate < now` hoặc `usedCount >= usageLimit` | Nhập mã tại Checkout → bấm "Áp dụng" | Từ chối áp mã và hiển thị thông báo hết hạn / hết lượt sử dụng. | `Pass` | *(Gắn ảnh)* |
+
+---
+
+### C. Phiếu nhập hàng (Supply Receipts), Đánh giá (Reviews) & Tìm kiếm Admin
+
+| TC ID | Loại | Kịch bản kiểm thử | Điều kiện đầu vào | Các bước thực hiện | Kết quả mong đợi (Expected Result) | Trạng thái | Minh chứng |
+|---|---|---|---|---|---|---|---|
+| **UAT-19** | Happy | Load danh sách Nhà cung cấp khi tạo Phiếu nhập | Đã có ít nhất 1 Nhà cung cấp trong DB | Vào `/admin/supply-receipts` → bấm **"Thêm phiếu nhập mới"** → mở dropdown Nhà cung cấp | Dropdown hiển thị đầy đủ danh sách Nhà cung cấp, chọn và tạo phiếu thành công. | `Pass` | *(Gắn ảnh)* |
+| **UAT-20** | Happy | Phân trang Phiếu nhập hàng (nhiều hơn 5 phiếu) | DB có >= 6 phiếu nhập (`itemsPerPage = 5`) | Mở `/admin/supply-receipts` → bấm nút trang 2 | Hiển thị đúng tổng số bản ghi (`totalItems`) và chuyển sang trang 2 bình thường. | `Pass` | *(Gắn ảnh)* |
+| **UAT-21** | Edge | Tìm kiếm Phiếu nhập theo **ObjectId 24 ký tự** & **Tên NCC** | Đã có phiếu nhập trong DB | Copy mã 24 ký tự của phiếu → dán vào ô tìm kiếm (debounce 500ms) | Trả về chính xác 1 phiếu nhập khớp mã ID; tìm theo tên NCC trả về các phiếu của NCC đó. | `Pass` | *(Gắn ảnh)* |
+| **UAT-22** | Edge | Khóa chỉnh sửa phiếu nhập đã hoàn thành (`completed`) | Phiếu nhập đang ở trạng thái `completed` | Bấm xem chi tiết phiếu | Toàn bộ trường nhập bị khóa (read-only), không cho phép sửa số lượng hay giá nhập. | `Pass` | *(Gắn ảnh)* |
+| **UAT-23** | Happy | Khách viết Đánh giá (kèm ảnh) cho đơn `completed` | Tài khoản có đơn hàng `completed` chứa sách X | Vào chi tiết đơn → đánh giá 5 sao + nội dung + upload ảnh | Lưu đánh giá thành công, ảnh tải lên Cloudinary, chờ Admin kiểm duyệt. | `Pass` | *(Gắn ảnh)* |
+| **UAT-24** | Negative | Khách cố đánh giá sách chưa mua / đơn chưa `completed` | Tài khoản chưa hoàn thành đơn chứa sách Y | Gọi API tạo đánh giá cho sách Y | Backend chặn và trả lỗi không đủ điều kiện đánh giá. | `Pass` | *(Gắn ảnh)* |
+| **UAT-25** | Happy | Admin kiểm duyệt Đánh giá (`approved` / `hidden`) | Có đánh giá ở trạng thái `pending` | Admin vào `/admin/reviews` → bấm Duyệt hoặc Ẩn kèm lý do | Trạng thái cập nhật tức thì; đánh giá `hidden` không còn hiển thị ngoài trang sản phẩm. | `Pass` | *(Gắn ảnh)* |
+| **UAT-26** | Happy | Redirect an toàn khi URL sản phẩm thiếu ID | Người dùng truy cập URL sản phẩm sai/thiếu ID | Gõ URL thiếu ID trên thanh địa chỉ | Hệ thống tự động chuyển hướng an toàn về trang chủ, không bị trắng trang (crash). | `Pass` | *(Gắn ảnh)* |
+
+---
+
+## 2. Nhật ký Lỗi Thực tế đã Phát hiện & Xử lý (Real Defect Log Showcase)
+
+| Bug ID | Mức độ | Mô tả Lỗi (Issue) | Nguyên nhân gốc (Root Cause) | Cách khắc phục (Resolution) | Trạng thái |
+|---|---|---|---|---|---|
+| **BUG-01** | `Critical` | Tạo/sửa sự kiện giảm giá theo Sách hoặc Danh mục bị lưu thành mảng rỗng `[]`, ngoài giao diện không hiện giá giảm. | TypeScript interface ở FE thiếu trường `bookIds`/`categoryIds` khiến payload bị lọc mất trước khi gửi BE. | Bổ sung đầy đủ trường vào interface & payload tạo/cập nhật sự kiện; kiểm chứng lưu đúng trên MongoDB. | `Closed` |
+| **BUG-02** | `High` | Modal "Thêm phiếu nhập mới" báo *"Không tìm thấy kết quả"* ở dropdown Nhà cung cấp. | `useSWR("/suppliers", supplierServices.getAllSuppliers)` tự truyền key `"/suppliers"` làm tham số `search` → gọi thành `GET /suppliers?search=/suppliers`. | Bọc arrow function `() => supplierServices.getAllSuppliers()` trong `supply-receipts/page.tsx`. | `Closed` |
+| **BUG-03** | `Medium` | Trang Phiếu nhập hàng không bấm qua được trang 2 dù có nhiều hơn 5 phiếu. | BE (`ReceiptService.js`) trả `pagination.total`, trong khi FE đọc `pagination.totalItems` → luôn fallback về `receipts.length`. | Đồng bộ trả về cả `total` và `totalItems` ở BE và hỗ trợ fallback đọc cả 2 trường ở FE. | `Closed` |
+| **BUG-04** | `High` | Thanh toán MoMo trên Render trả lỗi `403`, và ảnh fallback VietQR bị vỡ không hiển thị. | (1) `nginx` của MoMo Sandbox chặn IP datacenter Render Singapore (local IP VN vẫn `200 OK`). (2) `img.vietqr.io` redirect `.png` → `.svg` nên bị Next.js `<Image>` mặc định chặn. | Tách rõ 3 phương thức (`COD`, `VietQR`, `MoMo`), thêm popup xác nhận chuyển sang VietQR khi MoMo trả `MOMO_UNAVAILABLE`, và thêm `unoptimized` cho thẻ `<Image>` QR. | `Closed` |
+
+---
+
+### 📸 Hướng dẫn đính kèm Ảnh Minh chứng (Evidence)
+Để hoàn thiện 100% cột **Minh chứng** cho hồ sơ phỏng vấn:
+1. Tạo thư mục `docs/ba-portfolio/evidence/` trong repo.
+2. Chụp 4–6 ảnh màn hình tiêu biểu từ bản Live Demo (`checkout-3-methods.png`, `momo-fallback-popup.png`, `vietqr-page.png`, `admin-event-discount.png`, `admin-supply-receipt.png`).
+3. Thay chữ `*(Gắn ảnh)*` trong bảng trên bằng link markdown: `[Xem ảnh](./evidence/checkout-3-methods.png)`.

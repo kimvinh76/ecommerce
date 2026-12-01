@@ -1,4 +1,5 @@
 import Coupon from "../models/Coupon.js";
+import { normalizeVnEndDate, normalizeVnStartDate } from "../utils/vnTime.js";
 
 function buildCouponError(message) {
   const error = new Error(message);
@@ -89,7 +90,14 @@ export async function createCouponService(data) {
   if (existing) {
     throw buildCouponError("Mã giảm giá đã tồn tại");
   }
-  const coupon = await Coupon.create({ ...data, code: normalizedCode });
+  const couponPayload = { ...data, code: normalizedCode };
+  if (couponPayload.startDate) {
+    couponPayload.startDate = normalizeVnStartDate(couponPayload.startDate);
+  }
+  if (couponPayload.endDate) {
+    couponPayload.endDate = normalizeVnEndDate(couponPayload.endDate);
+  }
+  const coupon = await Coupon.create(couponPayload);
   return coupon;
 }
 
@@ -132,16 +140,50 @@ export async function updateCouponService(id, data) {
   const coupon = await Coupon.findById(id);
   if (!coupon) throw buildCouponError("Không tìm thấy mã giảm giá");
 
-  if (data.code && data.code !== coupon.code) {
-    const normalizedCode = normalizeCode(data.code);
+  const incomingData = data && typeof data === "object" ? data : {};
+  const incomingKeys = Object.keys(incomingData);
+  if (incomingKeys.some((key) => key.startsWith("$") || key.includes("."))) {
+    throw buildCouponError("Dữ liệu cập nhật không hợp lệ");
+  }
+
+  const allowedFields = [
+    "code",
+    "description",
+    "discountType",
+    "discountValue",
+    "minOrderValue",
+    "maxDiscountAmount",
+    "usageLimit",
+    "usedCount",
+    "startDate",
+    "endDate",
+    "isActive",
+  ];
+
+  const updatePayload = {};
+  for (const field of allowedFields) {
+    if (Object.prototype.hasOwnProperty.call(incomingData, field)) {
+      updatePayload[field] = incomingData[field];
+    }
+  }
+
+  if (updatePayload.code && updatePayload.code !== coupon.code) {
+    const normalizedCode = normalizeCode(updatePayload.code);
     const existing = await Coupon.findOne({ code: normalizedCode });
     if (existing) {
       throw buildCouponError("Mã giảm giá mới đã tồn tại");
     }
-    data.code = normalizedCode;
+    updatePayload.code = normalizedCode;
   }
 
-  const updated = await Coupon.findByIdAndUpdate(id, data, { new: true }).lean();
+  if (updatePayload.startDate) {
+    updatePayload.startDate = normalizeVnStartDate(updatePayload.startDate);
+  }
+  if (updatePayload.endDate) {
+    updatePayload.endDate = normalizeVnEndDate(updatePayload.endDate);
+  }
+
+  const updated = await Coupon.findByIdAndUpdate(id, updatePayload, { new: true }).lean();
   return updated;
 }
 
