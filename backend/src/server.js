@@ -1,5 +1,7 @@
 // backend/src/server.js
 
+process.env.TZ = "Asia/Ho_Chi_Minh";
+
 import "dotenv/config";
 import express from "express";
 import userRoute from "./routes/UserRouters.js";

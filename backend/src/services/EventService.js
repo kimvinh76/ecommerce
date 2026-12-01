@@ -1,9 +1,10 @@
 import Event from '../models/Event.js';
+import { normalizeVnEndDate, normalizeVnStartDate } from '../utils/vnTime.js';
 
 // Tao su kien giam gia, kiem tra du lieu bat buoc
 export async function createEventService(eventData) {
   try {
-    const { name, description, discountPercent, startDate, endDate, applyType, bookIds, categoryIds } = eventData;
+    const { name, description, discountPercent, startDate, endDate, applyType, bookIds, categoryIds, status } = eventData;
     
     if (!name || !discountPercent || !startDate || !endDate || !applyType) {
       throw new Error('Thiếu thông tin bắt buộc');
@@ -14,14 +15,27 @@ export async function createEventService(eventData) {
       throw new Error('ApplyType không hợp lệ');
     }
 
+    const normalizedStartDate = normalizeVnStartDate(startDate);
+    const normalizedEndDate = normalizeVnEndDate(endDate);
+    const now = new Date();
+
+    let resolvedStatus = 'upcoming';
+    if (status === 'inactive') {
+      resolvedStatus = 'inactive';
+    } else if (now >= normalizedStartDate && now <= normalizedEndDate) {
+      resolvedStatus = 'active';
+    } else if (now > normalizedEndDate) {
+      resolvedStatus = 'inactive';
+    }
+
     const eventPayload = {
       name,
       description,
       discountPercent,
-      startDate,
-      endDate,
+      startDate: normalizedStartDate,
+      endDate: normalizedEndDate,
       applyType,
-      status: 'upcoming'
+      status: resolvedStatus
     };
 
     // Neu ap dung theo san pham/nhom, chi gan dung danh sach id
@@ -99,6 +113,12 @@ export async function updateEventService(eventId, eventData) {
     const { applyType, bookIds, categoryIds, ...otherData } = eventData;
     
     const updatePayload = { ...otherData, updatedAt: Date.now() };
+    if (updatePayload.startDate) {
+      updatePayload.startDate = normalizeVnStartDate(updatePayload.startDate);
+    }
+    if (updatePayload.endDate) {
+      updatePayload.endDate = normalizeVnEndDate(updatePayload.endDate);
+    }
 
     if (applyType) {
       if (!['all', 'products', 'categories'].includes(applyType)) {
