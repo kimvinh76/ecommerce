@@ -140,16 +140,42 @@ export async function updateCouponService(id, data) {
   const coupon = await Coupon.findById(id);
   if (!coupon) throw buildCouponError("Không tìm thấy mã giảm giá");
 
-  if (data.code && data.code !== coupon.code) {
-    const normalizedCode = normalizeCode(data.code);
+  const incomingData = data && typeof data === "object" ? data : {};
+  const incomingKeys = Object.keys(incomingData);
+  if (incomingKeys.some((key) => key.startsWith("$") || key.includes("."))) {
+    throw buildCouponError("Dữ liệu cập nhật không hợp lệ");
+  }
+
+  const allowedFields = [
+    "code",
+    "description",
+    "discountType",
+    "discountValue",
+    "minOrderValue",
+    "maxDiscountAmount",
+    "usageLimit",
+    "usedCount",
+    "startDate",
+    "endDate",
+    "isActive",
+  ];
+
+  const updatePayload = {};
+  for (const field of allowedFields) {
+    if (Object.prototype.hasOwnProperty.call(incomingData, field)) {
+      updatePayload[field] = incomingData[field];
+    }
+  }
+
+  if (updatePayload.code && updatePayload.code !== coupon.code) {
+    const normalizedCode = normalizeCode(updatePayload.code);
     const existing = await Coupon.findOne({ code: normalizedCode });
     if (existing) {
       throw buildCouponError("Mã giảm giá mới đã tồn tại");
     }
-    data.code = normalizedCode;
+    updatePayload.code = normalizedCode;
   }
 
-  const updatePayload = { ...data };
   if (updatePayload.startDate) {
     updatePayload.startDate = normalizeVnStartDate(updatePayload.startDate);
   }
