@@ -7,6 +7,7 @@ import BookNewest from "@/app/(home)/components/BookNewest";
 import EventShowcase from "@/app/(home)/components/EventShowcase";
 import { useTop10BestSellingBooks, useTop10NewestBooks } from "@/hooks/useBook";
 import { useEffect, Suspense } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
@@ -43,6 +44,15 @@ function HomeContent() {
         <EventShowcase />
         <BookShowCase title={"Sách bán chạy"} books={bestSelling || []} />
         <BookNewest title={"Sách mới nhất"} books={newest || []} />
+
+        <div className="flex justify-center -mt-4 mb-6">
+          <Link
+            href="/collections"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-emerald-600 text-emerald-700 font-semibold text-sm hover:bg-emerald-600 hover:text-white transition-colors"
+          >
+            Xem toàn bộ sách →
+          </Link>
+        </div>
       </div>
 
       <BrandCarousel />
