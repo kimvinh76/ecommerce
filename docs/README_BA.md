@@ -9,7 +9,7 @@ Tài liệu này tổng hợp **cách truy cập hệ thống**, **hướng dẫ
 |---|---|
 | 📘 **[01. Mini SRS — User Stories, AC & Business Rules](./ba-portfolio/01_SRS_USER_STORIES_AC.md)** | Phân quyền RBAC, 7 User Stories theo mẫu `Given–When–Then`, 10 Business Rules & Edge Cases |
 | 📐 **[02. Bộ Sơ đồ Nghiệp vụ](./ba-portfolio/02_DIAGRAMS.md)** | Use Case, Swimlane Flow (Checkout & MoMo Fallback), State Transition Đơn hàng, Sequence & Core ERD |
-| 🧪 **[03. Bảng 26 UAT Test Cases & Nhật ký Lỗi](./ba-portfolio/03_UAT_TEST_CASES.md)** | 26 kịch bản kiểm thử UAT kèm 19 ảnh minh chứng và 7 lỗi thực tế đã khắc phục |
+| 🧪 **[03. Bảng 26 UAT Test Cases & Nhật ký Lỗi](./ba-portfolio/03_UAT_TEST_CASES.md)** | 26 kịch bản kiểm thử UAT kèm 21 ảnh minh chứng và 7 lỗi thực tế đã khắc phục |
 | 🎨 **[04. Đặc tả Giao diện & Chú thích Nghiệp vụ](./ba-portfolio/04_WIREFRAME_SPEC.md)** | Bố cục và ghi chú nghiệp vụ (Annotations) cho 4 màn hình trọng tâm |
 
 ---
@@ -106,4 +106,4 @@ Phụ trách phân tích và đặc tả các quy tắc nghiệp vụ chính c�
 
 ### ⭐ 4. Đánh giá sản phẩm & Kiểm thử Nghiệm thu (UAT)
 - **Ràng buộc đánh giá:** Chỉ cho phép đánh giá (kèm ảnh) đối với sản phẩm thuộc đơn hàng đã hoàn thành (`completed`); Admin kiểm duyệt theo trạng thái `pending` / `approved` / `hidden`.
-- **Kiểm thử nghiệm thu (UAT):** Lập 26 kịch bản UAT, kiểm thử trực tiếp trên bản deploy kèm 19 ảnh minh chứng và ghi nhận/theo dõi 7 lỗi thực tế đến khi đóng (`Closed`).
+- **Kiểm thử nghiệm thu (UAT):** Lập 26 kịch bản UAT, kiểm thử trực tiếp trên bản deploy kèm 21 ảnh minh chứng và ghi nhận/theo dõi 7 lỗi thực tế đến khi đóng (`Closed`).
