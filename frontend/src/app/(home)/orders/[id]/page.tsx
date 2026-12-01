@@ -314,30 +314,126 @@ export default function OrderOrderDetailPage() {
   return (
     <div className="min-h-screen bg-gray-50 py-10 px-4 md:px-8">
       <div className="max-w-4xl mx-auto space-y-6">
-        {/* HEADER: THÔNG BÁO THÀNH CÔNG */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-green-100 text-center space-y-3">
-          <div className="bg-green-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto">
-            <CheckCircle2 className="w-8 h-8 text-green-600" />
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Đặt hàng thành công!
-          </h1>
-          <p className="text-gray-600 max-w-lg mx-auto">
-            Cảm ơn bạn đã mua sắm. Đơn hàng{" "}
-            <span className="font-semibold text-gray-900">
-              #{order._id.slice(-6).toUpperCase()}
-            </span>{" "}
-            của bạn đã được chuyển đến nhân viên xử lý.
-          </p>
-          <div className="pt-2 flex justify-center gap-3">
-            <Button variant="outline" onClick={() => router.push("/")}>
-              Tiếp tục mua sắm
-            </Button>
-            <Button variant="secondary" onClick={() => router.push("/account")}>
-              Xem lịch sử đơn
-            </Button>
-          </div>
-        </div>
+        {/* HEADER: THÔNG BÁO TRẠNG THÁI ĐƠN HÀNG */}
+        {(() => {
+          const isCanceledOrder = order.purchaseStatus === "canceled";
+          const isFailedPayment = !isCanceledOrder && order.paymentStatus === "failed";
+          const isPendingOnlinePayment =
+            !isCanceledOrder &&
+            !isFailedPayment &&
+            ["PAYOS", "MOMO"].includes(order.paymentMethod) &&
+            order.paymentStatus === "unpaid";
+
+          if (isCanceledOrder) {
+            return (
+              <div className="bg-white p-6 rounded-xl shadow-sm border border-red-200 text-center space-y-3">
+                <div className="bg-red-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto">
+                  <AlertCircle className="w-8 h-8 text-red-600" />
+                </div>
+                <h1 className="text-2xl font-bold text-red-700">
+                  Đơn hàng đã bị hủy
+                </h1>
+                <p className="text-gray-600 max-w-lg mx-auto">
+                  Đơn hàng{" "}
+                  <span className="font-semibold text-gray-900">
+                    #{order._id.slice(-6).toUpperCase()}
+                  </span>{" "}
+                  đã được hủy và hoàn lại tồn kho.
+                </p>
+                <div className="pt-2 flex justify-center gap-3">
+                  <Button variant="outline" onClick={() => router.push("/")}>
+                    Tiếp tục mua sắm
+                  </Button>
+                  <Button variant="secondary" onClick={() => router.push("/account")}>
+                    Xem lịch sử đơn
+                  </Button>
+                </div>
+              </div>
+            );
+          }
+
+          if (isFailedPayment) {
+            return (
+              <div className="bg-white p-6 rounded-xl shadow-sm border border-amber-200 text-center space-y-3">
+                <div className="bg-amber-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto">
+                  <AlertCircle className="w-8 h-8 text-amber-600" />
+                </div>
+                <h1 className="text-2xl font-bold text-amber-800">
+                  Thanh toán chưa hoàn tất
+                </h1>
+                <p className="text-gray-600 max-w-lg mx-auto">
+                  Giao dịch thanh toán cho đơn hàng{" "}
+                  <span className="font-semibold text-gray-900">
+                    #{order._id.slice(-6).toUpperCase()}
+                  </span>{" "}
+                  đã bị hủy hoặc thất bại. Bạn có thể bấm nút <strong>Thanh toán lại</strong> bên dưới trước khi đơn tự hủy.
+                </p>
+                <div className="pt-2 flex justify-center gap-3">
+                  <Button variant="outline" onClick={() => router.push("/")}>
+                    Tiếp tục mua sắm
+                  </Button>
+                  <Button variant="secondary" onClick={() => router.push("/account")}>
+                    Xem lịch sử đơn
+                  </Button>
+                </div>
+              </div>
+            );
+          }
+
+          if (isPendingOnlinePayment) {
+            return (
+              <div className="bg-white p-6 rounded-xl shadow-sm border border-blue-200 text-center space-y-3">
+                <div className="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto">
+                  <Clock className="w-8 h-8 text-blue-600" />
+                </div>
+                <h1 className="text-2xl font-bold text-blue-800">
+                  Đơn hàng đang chờ thanh toán
+                </h1>
+                <p className="text-gray-600 max-w-lg mx-auto">
+                  Đơn hàng{" "}
+                  <span className="font-semibold text-gray-900">
+                    #{order._id.slice(-6).toUpperCase()}
+                  </span>{" "}
+                  đã được tạo. Vui lòng hoàn tất thanh toán để nhân viên tiến hành xử lý.
+                </p>
+                <div className="pt-2 flex justify-center gap-3">
+                  <Button variant="outline" onClick={() => router.push("/")}>
+                    Tiếp tục mua sắm
+                  </Button>
+                  <Button variant="secondary" onClick={() => router.push("/account")}>
+                    Xem lịch sử đơn
+                  </Button>
+                </div>
+              </div>
+            );
+          }
+
+          return (
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-green-100 text-center space-y-3">
+              <div className="bg-green-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-8 h-8 text-green-600" />
+              </div>
+              <h1 className="text-2xl font-bold text-gray-900">
+                Đặt hàng thành công!
+              </h1>
+              <p className="text-gray-600 max-w-lg mx-auto">
+                Cảm ơn bạn đã mua sắm. Đơn hàng{" "}
+                <span className="font-semibold text-gray-900">
+                  #{order._id.slice(-6).toUpperCase()}
+                </span>{" "}
+                của bạn đã được chuyển đến nhân viên xử lý.
+              </p>
+              <div className="pt-2 flex justify-center gap-3">
+                <Button variant="outline" onClick={() => router.push("/")}>
+                  Tiếp tục mua sắm
+                </Button>
+                <Button variant="secondary" onClick={() => router.push("/account")}>
+                  Xem lịch sử đơn
+                </Button>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* TIMELINE TRẠNG THÁI */}
         {order.purchaseStatus !== "canceled" && (
