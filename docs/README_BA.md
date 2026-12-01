@@ -4,6 +4,14 @@
 
 Tài liệu này tổng hợp **cách truy cập hệ thống**, **hướng dẫn chạy dự án cục bộ**, cùng **vai trò phân tích nghiệp vụ (Business Rules, Workflows, Edge Cases & UAT)** của **Trương Kim Vinh** trong dự án **Super Book**.
 
+### 📂 Bộ Hồ sơ Phân tích Nghiệp vụ Chi tiết (BA Portfolio)
+| Tài liệu | Nội dung chính |
+|---|---|
+| 📘 **[01. Mini SRS — User Stories, AC & Business Rules](./ba-portfolio/01_SRS_USER_STORIES_AC.md)** | Phân quyền RBAC, 7 User Stories chuẩn `Given–When–Then`, 10 Business Rules & Edge Cases thực tế |
+| 📐 **[02. Bộ Sơ đồ Nghiệp vụ (Mermaid Diagrams)](./ba-portfolio/02_DIAGRAMS.md)** | Use Case, Swimlane Flow (Checkout & MoMo Fallback), State Transition Đơn hàng, Sequence & Core ERD |
+| 🧪 **[03. Bảng 26 UAT Test Cases & Nhật ký Lỗi Thực tế](./ba-portfolio/03_UAT_TEST_CASES.md)** | 26 kịch bản kiểm thử Happy/Edge/Negative + 4 Bug Report thực tế đã xử lý |
+| 🎨 **[04. Đặc tả Wireframe & Chú thích Figma](./ba-portfolio/04_WIREFRAME_SPEC.md)** | Đặc tả khung giao diện & Annotations nghiệp vụ cho 4 màn hình trọng tâm |
+
 ---
 
 ## 🌐 1. Cách vào dự án (Demo Online)
