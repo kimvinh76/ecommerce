@@ -1,7 +1,7 @@
 "use client";
 
 import Image from 'next/image';
-import { Star, User2, ShoppingCart } from 'lucide-react';
+import { BookOpen, Star, User2, ShoppingCart } from 'lucide-react';
 import { useEffect } from 'react';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import CartIcon from './CartIcon';
@@ -133,7 +133,12 @@ export default function UserNavbar() {
 
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-6 border-r border-gray-200 pr-6 h-8">
-            <Link href="about" className="flex items-center gap-2 text-gray-700 hover:text-primary transition-colors font-medium text-sm uppercase tracking-wide">
+            <Link href="/collections" className="flex items-center gap-2 text-gray-700 hover:text-primary transition-colors font-medium text-sm uppercase tracking-wide whitespace-nowrap">
+              <BookOpen size={18} />
+              <span>Tất cả sách</span>
+            </Link>
+
+            <Link href="/about" className="flex items-center gap-2 text-gray-700 hover:text-primary transition-colors font-medium text-sm uppercase tracking-wide whitespace-nowrap">
               <Star size={18} />
               <span>Giới thiệu</span>
             </Link>
