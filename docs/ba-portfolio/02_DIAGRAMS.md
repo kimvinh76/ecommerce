@@ -1,7 +1,7 @@
 # 📐 02. Bộ Sơ đồ Nghiệp vụ (Use Case, Swimlane Flow, State Transition, Sequence & ERD)
 
 > **Dự án:** Super Book — Nền tảng Thương mại Điện tử Bán Sách  
-> **Ghi chú:** Toàn bộ sơ đồ được vẽ bằng **Mermaid** nên **hiển thị trực tiếp ngay trên GitHub** mà không cần cài phần mềm ngoài.  
+> **Phạm vi:** Sơ đồ tổng quan tác nhân, luồng đặt hàng/thanh toán, chuyển trạng thái đơn hàng, tuần tự thanh toán và lược đồ thực thể cốt lõi.  
 > ⬅️ Quay lại [Hồ sơ BA (README_BA)](../README_BA.md) | 📘 Xem [SRS & User Stories](./01_SRS_USER_STORIES_AC.md) | 🧪 Xem [UAT Test Cases](./03_UAT_TEST_CASES.md)
 
 ---

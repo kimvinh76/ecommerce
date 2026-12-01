@@ -154,7 +154,7 @@
 
 ## 3. Bảng Quy tắc Nghiệp vụ & Xử lý Ngoại lệ (Business Rules & Edge Cases)
 
-| Mã BR | Phân hệ | Quy tắc Nghiệp vụ / Ngoại lệ (Edge Case) | Cách hệ thống xử lý thực tế (Verified in Code) |
+| Mã BR | Phân hệ | Quy tắc Nghiệp vụ / Ngoại lệ (Edge Case) | Cách hệ thống xử lý |
 |---|---|---|---|
 | **BR-01** | Đơn hàng | Chuyển trạng thái đơn hàng không hợp lệ (vd: `completed` → `canceled` hoặc `pending` → `completed`) | Chặn tuyệt đối qua bảng `validTransitions` trong `OrderService.js`, trả lỗi nghiệp vụ. |
 | **BR-02** | Tồn kho | Hủy đơn hàng ở trạng thái `pending`, `processing`, hoặc `delivery` | Tự động hoàn lại (`$inc: { quantity: +item.quantity }`) toàn bộ số lượng sách trong MongoDB Transaction. |
