@@ -341,7 +341,7 @@ export async function createPaymentService(orderId, customerId, reqLike = {}) {
     throw new Error("You are not authorize to create payment for this order");
   }
 
-  if (!["PAYOS", "MOMO"].includes(order.paymentMethod)) {
+  if (!["PAYOS", "MOMO", "VNPAY"].includes(order.paymentMethod)) {
     throw new Error("This order does not use online payment method");
   }
 
@@ -366,6 +366,24 @@ export async function createPaymentService(orderId, customerId, reqLike = {}) {
     order.paymentLink = undefined;
     order.paymentLinkId = undefined;
     await order.save();
+  }
+
+  if (order.paymentMethod === "VNPAY") {
+    const { paymentUrl, txnRef } = createVnpayPayment(order, reqLike, {
+      forceNewOrderId: true,
+    });
+
+    order.payosOrderId = Number(txnRef);
+    order.paymentLink = paymentUrl;
+    order.paymentLinkId = txnRef;
+    await order.save();
+
+    return {
+      orderId: order._id,
+      orderCode: txnRef,
+      amount: order.totalAmount,
+      paymentUrl,
+    };
   }
 
   if (order.paymentMethod === "MOMO") {
@@ -513,7 +531,7 @@ export async function cancelPaymentService(orderId, customerId) {
 
   // MoMo/PayOS trả về cancel chỉ nên đánh dấu thanh toán thất bại,
   // không khóa đơn để khách còn có thể thanh toán lại.
-  const isOnlinePayment = ["MOMO", "PAYOS"].includes(order.paymentMethod);
+  const isOnlinePayment = ["MOMO", "PAYOS", "VNPAY"].includes(order.paymentMethod);
   const isUnpaid = order.paymentStatus !== "paid";
   if (isOnlinePayment && isUnpaid) {
     order.paymentStatus = "failed";
@@ -551,6 +569,165 @@ export async function handleMomoIpnService(payload) {
   }
 
   return handleMomoResult({ orderId, resultCode });
+}
+
+// ==================== VNPay Sandbox (v2.1.0 HMAC-SHA512) ====================
+
+function formatVnpDateVn(date = new Date()) {
+  const vnDate = new Date(date.getTime() + 7 * 60 * 60 * 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return (
+    vnDate.getUTCFullYear().toString() +
+    pad(vnDate.getUTCMonth() + 1) +
+    pad(vnDate.getUTCDate()) +
+    pad(vnDate.getUTCHours()) +
+    pad(vnDate.getUTCMinutes()) +
+    pad(vnDate.getUTCSeconds())
+  );
+}
+
+function buildVnpSignData(params) {
+  const sortedKeys = Object.keys(params)
+    .filter(
+      (k) =>
+        params[k] !== undefined &&
+        params[k] !== null &&
+        String(params[k]) !== "",
+    )
+    .sort();
+
+  return sortedKeys
+    .map(
+      (key) =>
+        `${encodeURIComponent(key)}=${encodeURIComponent(String(params[key])).replace(/%20/g, "+")}`,
+    )
+    .join("&");
+}
+
+function createVnpayPayment(order, reqLike = {}, options = {}) {
+  const { forceNewOrderId = true } = options;
+  const tmnCode = String(process.env.VNP_TMN_CODE || "").trim();
+  const hashSecret = String(process.env.VNP_HASH_SECRET || "").trim();
+  const vnpUrl = String(
+    process.env.VNP_URL ||
+      "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
+  ).trim();
+  const defaultReturnUrl = `http://localhost:${process.env.PORTBE || 8081}${process.env.API_TAG || "/api/v1"}/payment/vnpay-return`;
+  const returnUrl = String(
+    process.env.VNP_RETURN_URL || defaultReturnUrl,
+  ).trim();
+
+  if (
+    !tmnCode ||
+    !hashSecret ||
+    tmnCode.startsWith("your_") ||
+    hashSecret.startsWith("your_")
+  ) {
+    throw new Error(
+      "Chưa cấu hình VNPay Sandbox. Vui lòng cập nhật VNP_TMN_CODE và VNP_HASH_SECRET trong biến môi trường.",
+    );
+  }
+
+  const txnRef = getVnpTnxRef(order, forceNewOrderId);
+  const now = new Date();
+  const expireDate = new Date(now.getTime() + 15 * 60 * 1000);
+  const amount = Math.round(Number(order.totalAmount || 0)) * 100;
+
+  const vnpParams = {
+    vnp_Version: "2.1.0",
+    vnp_Command: "pay",
+    vnp_TmnCode: tmnCode,
+    vnp_Locale: "vn",
+    vnp_CurrCode: "VND",
+    vnp_TxnRef: txnRef,
+    vnp_OrderInfo: `Thanh toan don hang ${txnRef}`,
+    vnp_OrderType: "other",
+    vnp_Amount: amount,
+    vnp_ReturnUrl: returnUrl,
+    vnp_IpAddr: getClientIp(reqLike),
+    vnp_CreateDate: formatVnpDateVn(now),
+    vnp_ExpireDate: formatVnpDateVn(expireDate),
+  };
+
+  const signData = buildVnpSignData(vnpParams);
+  const secureHash = crypto
+    .createHmac("sha512", hashSecret)
+    .update(Buffer.from(signData, "utf-8"))
+    .digest("hex");
+
+  const paymentUrl = `${vnpUrl}?${signData}&vnp_SecureHash=${secureHash}`;
+  return { paymentUrl, txnRef };
+}
+
+function verifyVnpaySignature(query = {}) {
+  const hashSecret = String(process.env.VNP_HASH_SECRET || "").trim();
+  const receivedHash = String(query.vnp_SecureHash || "").trim();
+  if (!hashSecret || !receivedHash) {
+    return false;
+  }
+
+  const paramsToSign = { ...query };
+  delete paramsToSign.vnp_SecureHash;
+  delete paramsToSign.vnp_SecureHashType;
+
+  const signData = buildVnpSignData(paramsToSign);
+  const expectedHash = crypto
+    .createHmac("sha512", hashSecret)
+    .update(Buffer.from(signData, "utf-8"))
+    .digest("hex");
+
+  return expectedHash.toLowerCase() === receivedHash.toLowerCase();
+}
+
+export async function handleVnpayReturnService(query = {}) {
+  if (!verifyVnpaySignature(query)) {
+    throw new Error("Invalid VNPay signature");
+  }
+
+  const txnRef = String(query.vnp_TxnRef || "").trim();
+  const responseCode = String(query.vnp_ResponseCode || "").trim();
+  const transactionStatus = String(query.vnp_TransactionStatus || "").trim();
+
+  if (!txnRef) {
+    throw new Error("Missing VNPay vnp_TxnRef");
+  }
+
+  const isSuccess =
+    responseCode === "00" &&
+    (!transactionStatus || transactionStatus === "00");
+
+  return handleMomoResult({
+    orderId: txnRef,
+    resultCode: isSuccess ? "0" : responseCode || "99",
+  });
+}
+
+export async function handleVnpayIpnService(query = {}) {
+  if (!verifyVnpaySignature(query)) {
+    return { RspCode: "97", Message: "Invalid signature" };
+  }
+
+  const txnRef = String(query.vnp_TxnRef || "").trim();
+  const responseCode = String(query.vnp_ResponseCode || "").trim();
+  const transactionStatus = String(query.vnp_TransactionStatus || "").trim();
+
+  if (!txnRef) {
+    return { RspCode: "01", Message: "Order not found" };
+  }
+
+  const isSuccess =
+    responseCode === "00" &&
+    (!transactionStatus || transactionStatus === "00");
+
+  try {
+    await handleMomoResult({
+      orderId: txnRef,
+      resultCode: isSuccess ? "0" : responseCode || "99",
+    });
+    return { RspCode: "00", Message: "Confirm Success" };
+  } catch (err) {
+    return { RspCode: "01", Message: err?.message || "Order not found" };
+  }
 }
 
 async function notifyAdminAndUser(order, subject, html) {

@@ -263,6 +263,17 @@ export default function OrderOrderDetailPage() {
         window.location.href = paymentUrl;
         return;
       }
+      if (order.paymentMethod === "VNPAY") {
+        const paymentRes = await createPayment(order._id);
+        if (!paymentRes?.ok || !paymentRes?.payment?.paymentUrl) {
+          toast.error(
+            paymentRes?.message || "Không thể tạo liên kết thanh toán VNPay",
+          );
+          return;
+        }
+        window.location.href = paymentRes.payment.paymentUrl;
+        return;
+      }
       router.push(`/payment/transfer/${order._id}`);
     } catch (error) {
       toast.error("Lỗi hệ thống thanh toán.");
@@ -321,7 +332,7 @@ export default function OrderOrderDetailPage() {
           const isPendingOnlinePayment =
             !isCanceledOrder &&
             !isFailedPayment &&
-            ["PAYOS", "MOMO"].includes(order.paymentMethod) &&
+            ["PAYOS", "MOMO", "VNPAY"].includes(order.paymentMethod) &&
             order.paymentStatus === "unpaid";
 
           if (isCanceledOrder) {
@@ -598,7 +609,7 @@ export default function OrderOrderDetailPage() {
 
                   {/* Nếu chưa thanh toán và không phải COD -> Hiện nút thanh toán */}
                   {["unpaid", "failed"].includes(order.paymentStatus) &&
-                    ["PAYOS", "MOMO"].includes(order.paymentMethod) &&
+                    ["PAYOS", "MOMO", "VNPAY"].includes(order.paymentMethod) &&
                     order.purchaseStatus !== "canceled" && (
                       <div className="pt-2">
                         <Button

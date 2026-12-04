@@ -367,6 +367,18 @@ const onSubmit = async (data: OrderPayload) => {
       toast.success("Đang chuyển sang cổng thanh toán MoMo...");
       window.location.href = paymentUrl;
       return;
+    } else if (res.paymentMethod === "VNPAY") {
+      const paymentRes = await createPayment(res._id);
+      if (!paymentRes?.ok || !paymentRes?.payment?.paymentUrl) {
+        toast.error(
+          paymentRes?.message || "Không thể tạo liên kết thanh toán VNPay",
+        );
+        router.push(`/orders/${res._id}`);
+        return;
+      }
+      toast.success("Đang chuyển sang cổng thanh toán VNPay...");
+      window.location.href = paymentRes.payment.paymentUrl;
+      return;
     } else if (res.paymentMethod === "PAYOS") {
       const paymentRes = await createPayment(res._id);
       if (!paymentRes?.ok) {

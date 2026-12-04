@@ -1,5 +1,5 @@
 import React from "react";
-import { Wallet, Banknote, QrCode } from "lucide-react";
+import { Wallet, Banknote, QrCode, CreditCard } from "lucide-react";
 import { Controller, Control } from "react-hook-form";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -84,6 +84,14 @@ export const PaymentMethodCard: React.FC<PaymentMethodCardProps> = ({ control })
                 description="Quét mã QR ngân hàng 24/7, tự động điền số tiền và nội dung."
                 badge="Khuyên dùng"
                 icon={<QrCode className="text-blue-600 w-5 h-5" />}
+                selected={field.value}
+              />
+              <PaymentOption
+                value="VNPAY"
+                label="Cổng thanh toán VNPay (Sandbox)"
+                description="Thanh toán qua cổng VNPay (Thẻ test NCB: 9704198526191432198 · OTP: 123456)."
+                badge="Test 0đ"
+                icon={<CreditCard className="text-indigo-600 w-5 h-5" />}
                 selected={field.value}
               />
               <PaymentOption

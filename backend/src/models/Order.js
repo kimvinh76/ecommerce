@@ -15,7 +15,7 @@ const orderSchema = new mongoose.Schema(
     },
     paymentMethod: {
       type: String,
-      enum: ["COD", "CARD", "PAYOS", "MOMO"],
+      enum: ["COD", "CARD", "PAYOS", "MOMO", "VNPAY"],
       default: "COD",
     },
     paymentStatus: {

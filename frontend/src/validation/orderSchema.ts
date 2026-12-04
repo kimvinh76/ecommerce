@@ -15,7 +15,7 @@ export const OrderPayloadSchema = z.object({
     .string()
     .min(1, "Vui lòng điền số điện thoại người nhận hàng"),
   receiverAddress: z.string().min(1, "Vui lòng điền địa chỉ nhận hàng"),
-  paymentMethod: z.enum(["COD", "PAYOS", "MOMO", "CARD"]),
+  paymentMethod: z.enum(["COD", "PAYOS", "MOMO", "VNPAY", "CARD"]),
   couponCode: z.string().trim().optional(),
 });
 // Types inferred từ schema
