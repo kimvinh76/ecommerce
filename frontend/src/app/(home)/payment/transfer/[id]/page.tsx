@@ -99,7 +99,9 @@ export default function TransferPaymentPage() {
       setSubmitting(true);
       await confirmPayment(payment.orderId);
       toast.success("Đã xác nhận thanh toán thành công");
-      router.push(`/orders/${payment.orderId}`);
+      router.push(
+        `/payment/return?status=PAID&orderCode=${encodeURIComponent(String(payment.orderCode))}&method=PAYOS&orderId=${encodeURIComponent(String(payment.orderId))}`,
+      );
     } catch (error: any) {
       toast.error(
         error?.response?.data?.message || "Xác nhận thanh toán thất bại",
@@ -118,8 +120,10 @@ export default function TransferPaymentPage() {
     try {
       setSubmitting(true);
       await cancelPayment(payment.orderId);
-      toast.success("Đã hủy thanh toán");
-      router.push(`/orders/${payment.orderId}`);
+      toast.info("Đã hủy phiên thanh toán chuyển khoản");
+      router.push(
+        `/payment/cancel?status=FAILED&orderCode=${encodeURIComponent(String(payment.orderCode))}&method=PAYOS&orderId=${encodeURIComponent(String(payment.orderId))}`,
+      );
     } catch (error: any) {
       toast.error(error?.response?.data?.message || "Hủy thanh toán thất bại");
     } finally {

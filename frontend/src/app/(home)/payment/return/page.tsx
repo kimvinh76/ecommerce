@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,11 +15,16 @@ import { useCartStore } from "@/stores/useCartStore";
 import { confirmPayment, getOrderByOrderCode } from "@/services/PaymentService";
 import { Order } from "@/types/order.type";
 import { useProductDeletionMonitor } from "@/hooks/useProductDeletionMonitor";
+import { formatPaymentMethod } from "@/lib/utils";
+
+const isMongoObjectId = (value?: string | null) =>
+  Boolean(value && /^[a-f\d]{24}$/i.test(value));
 
 const PaymentReturnContent = () => {
   const searchParams = useSearchParams();
   const router = useRouter();
   const clearCart = useCartStore((state) => state.clearCart);
+  const [orderData, setOrderData] = useState<Order | null>(null);
 
   // Monitor for deleted products during payment
   useProductDeletionMonitor();
@@ -27,9 +32,13 @@ const PaymentReturnContent = () => {
   const status = searchParams.get("status");
   const orderCode = searchParams.get("orderCode");
   const resultCode = searchParams.get("resultCode");
-  const momoOrderId = searchParams.get("orderId");
+  const orderIdParam = searchParams.get("orderId");
+  const methodParam = searchParams.get("method");
+
   const isPaid = status === "PAID" || resultCode === "0";
-  const resolvedOrderCode = orderCode || momoOrderId || "";
+  const resolvedMongoId = isMongoObjectId(orderIdParam) ? orderIdParam : "";
+  const resolvedOrderCode =
+    orderCode || (!resolvedMongoId ? orderIdParam : "") || "";
 
   useEffect(() => {
     // Nếu trạng thái là PAID, thực hiện xóa giỏ hàng
@@ -43,6 +52,9 @@ const PaymentReturnContent = () => {
       if (!isPaid || !resolvedOrderCode) return;
       try {
         const order: Order = await getOrderByOrderCode(resolvedOrderCode);
+        if (order) {
+          setOrderData(order);
+        }
         if (order?._id && order.paymentStatus !== "paid") {
           await confirmPayment(order._id);
         }
@@ -67,11 +79,27 @@ const PaymentReturnContent = () => {
       </Card>
     );
   }
+
   const handleRouterDetails = async () => {
-    const res: Order = await getOrderByOrderCode(resolvedOrderCode);
-    console.log(res);
-    router.push(`/orders/${res._id}`);
+    const targetId = orderData?._id || resolvedMongoId;
+    if (targetId) {
+      router.push(`/orders/${targetId}`);
+      return;
+    }
+    if (resolvedOrderCode) {
+      const res: Order = await getOrderByOrderCode(resolvedOrderCode);
+      if (res?._id) {
+        router.push(`/orders/${res._id}`);
+        return;
+      }
+    }
+    router.push("/account");
   };
+
+  const rawMethod = orderData?.paymentMethod || methodParam;
+  const displayMethod = rawMethod
+    ? formatPaymentMethod(rawMethod)
+    : "Thanh toán trực tuyến";
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
@@ -91,7 +119,7 @@ const PaymentReturnContent = () => {
             <div className="flex justify-between text-sm">
               <span className="text-gray-600">Mã đơn hàng:</span>
               <span className="font-bold text-gray-900">
-                #{orderCode || momoOrderId || "N/A"}
+                #{resolvedOrderCode || orderData?.payosOrderId || "N/A"}
               </span>
             </div>
             <div className="flex justify-between text-sm">
@@ -100,7 +128,7 @@ const PaymentReturnContent = () => {
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-gray-600">Phương thức:</span>
-              <span className="font-medium text-gray-900">MoMo</span>
+              <span className="font-medium text-gray-900">{displayMethod}</span>
             </div>
           </div>
           <p className="text-center text-sm text-gray-500 px-4">

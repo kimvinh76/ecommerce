@@ -40,6 +40,7 @@ import { createPayment } from "@/services/PaymentService";
 import { reviewServices } from "@/services/reviewServices";
 import { ReviewDetail } from "@/types/review.type";
 import { ReviewFormDialog } from "@/components/review/ReviewFormDialog";
+import { formatPaymentMethod } from "@/lib/utils";
 
 const REVIEWABLE_PURCHASE_STATUS = new Set(["completed"]);
 
@@ -608,9 +609,11 @@ export default function OrderOrderDetailPage() {
                   <h4 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">
                     Thanh toán
                   </h4>
-                  <div className="flex justify-between items-center text-sm">
-                    <span className="text-gray-600">Phương thức:</span>
-                    <span className="font-bold">{order.paymentMethod}</span>
+                  <div className="flex justify-between items-center gap-2 text-sm">
+                    <span className="text-gray-600 shrink-0">Phương thức:</span>
+                    <span className="font-bold text-right">
+                      {formatPaymentMethod(order.paymentMethod)}
+                    </span>
                   </div>
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-gray-600">Trạng thái:</span>

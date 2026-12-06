@@ -17,7 +17,14 @@ interface PaymentMethodsProps {
 const METHOD_CONFIG: Record<string, { label: string; icon: string; color: string }> = {
   COD: { label: "COD (Tiền mặt)", icon: "💵", color: "bg-emerald-600" },
   cash: { label: "COD (Tiền mặt)", icon: "💵", color: "bg-emerald-600" },
-  MOMO: { label: "MoMo", icon: "👜", color: "bg-pink-600" },
+  PAYOS: { label: "Chuyển khoản ngân hàng (VietQR)", icon: "🏦", color: "bg-blue-600" },
+  payos: { label: "Chuyển khoản ngân hàng (VietQR)", icon: "🏦", color: "bg-blue-600" },
+  VNPAY: { label: "Cổng thanh toán VNPay", icon: "💳", color: "bg-indigo-600" },
+  vnpay: { label: "Cổng thanh toán VNPay", icon: "💳", color: "bg-indigo-600" },
+  MOMO: { label: "Ví điện tử MoMo", icon: "👜", color: "bg-pink-600" },
+  momo: { label: "Ví điện tử MoMo", icon: "👜", color: "bg-pink-600" },
+  CARD: { label: "Thẻ ngân hàng", icon: "💳", color: "bg-purple-600" },
+  creditCard: { label: "Thẻ ngân hàng", icon: "💳", color: "bg-purple-600" },
 };
 
 const formatVND = (n: number) =>
@@ -55,11 +62,14 @@ export default function PaymentMethods({ methods, totalOrders, loading }: Paymen
         ) : (
           <div className="space-y-5">
             {methods.map((payment) => {
-              const config = METHOD_CONFIG[payment.method] ?? {
-                label: payment.method,
-                icon: "💰",
-                color: "bg-gray-600",
-              };
+              const normalizedKey = (payment.method || "").toUpperCase();
+              const config =
+                METHOD_CONFIG[payment.method] ??
+                METHOD_CONFIG[normalizedKey] ?? {
+                  label: payment.method || "Khác",
+                  icon: "💰",
+                  color: "bg-gray-600",
+                };
               return (
                 <div key={payment.method}>
                   <div className="flex items-center justify-between mb-2">

@@ -129,13 +129,15 @@ const OrderDetailDialog = ({
   const getPaymentMethodText = (method: OrderWithDetails["paymentMethod"]) => {
     switch (method) {
       case "COD":
-        return "Tiền mặt";
+        return "Tiền mặt (COD)";
       case "CARD":
-        return "Thẻ tín dụng";
+        return "Thẻ ngân hàng";
       case "PAYOS":
-        return "PayOS";
+        return "Chuyển khoản ngân hàng (VietQR)";
+      case "VNPAY":
+        return "Cổng thanh toán VNPay";
       case "MOMO":
-        return "MoMo";
+        return "Ví điện tử MoMo";
       default:
         return method;
     }

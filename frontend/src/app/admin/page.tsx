@@ -25,6 +25,8 @@ interface Stats {
   totalCategories: number;
   lowStockBooks: number;
   pendingOrders: number;
+  processingOrders: number;
+  deliveryOrders: number;
   completedOrders: number;
   cancelledOrders: number;
   totalProfit: number;
@@ -47,6 +49,8 @@ const INITIAL_STATS: Stats = {
   totalCategories: 0,
   lowStockBooks: 0,
   pendingOrders: 0,
+  processingOrders: 0,
+  deliveryOrders: 0,
   completedOrders: 0,
   cancelledOrders: 0,
   totalProfit: 0,
@@ -374,6 +378,8 @@ export default function AdminDashboard() {
         <OrderStatusChart
           completedOrders={stats.completedOrders}
           pendingOrders={stats.pendingOrders}
+          processingOrders={stats.processingOrders}
+          deliveryOrders={stats.deliveryOrders}
           cancelledOrders={stats.cancelledOrders}
           totalOrders={stats.totalOrders}
           loading={loading}

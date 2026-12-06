@@ -290,7 +290,7 @@ async function handleMomoResult({ orderId, resultCode }) {
   });
 
   if (!order) {
-    throw new Error("Order not found for MoMo transaction");
+    throw new Error("Order not found for payment transaction");
   }
 
   if (order.purchaseStatus === "canceled") {
@@ -299,13 +299,15 @@ async function handleMomoResult({ orderId, resultCode }) {
       await order.save();
     }
     // Don da bi huy: khong cho chuyen sang paid, chi tra FAILED.
-    console.warn("[momo] Ignore paid callback for canceled order", {
+    console.warn("[payment] Ignore paid callback for canceled order", {
       orderId: String(order._id),
-      momoOrderId: String(orderId),
+      orderCode: String(orderId),
+      paymentMethod: order.paymentMethod,
     });
     return {
       orderId: order._id,
       orderCode: orderId,
+      paymentMethod: order.paymentMethod,
       status: "FAILED",
       // Dung cho UI hien thi ly do that bai.
       reason: "ORDER_CANCELED",
@@ -320,14 +322,24 @@ async function handleMomoResult({ orderId, resultCode }) {
       const newPurchaseStatus = order.purchaseStatus === "pending" ? "processing" : order.purchaseStatus;
       await updateOrderService(order._id, order.customerId, newPurchaseStatus, "paid");
     }
-    return { orderId: order._id, orderCode: orderId, status: "PAID" };
+    return {
+      orderId: order._id,
+      orderCode: orderId,
+      paymentMethod: order.paymentMethod,
+      status: "PAID",
+    };
   }
 
   if (order.paymentStatus !== "failed") {
     // 2. GỌI HÀM UPDATE CỦA HỆ THỐNG
     await updateOrderService(order._id, order.customerId, order.purchaseStatus, "failed");
   }
-  return { orderId: order._id, orderCode: orderId, status: "FAILED" };
+  return {
+    orderId: order._id,
+    orderCode: orderId,
+    paymentMethod: order.paymentMethod,
+    status: "FAILED",
+  };
 }
 
 export async function createPaymentService(orderId, customerId, reqLike = {}) {
@@ -505,8 +517,8 @@ export async function confirmPaymentService(orderId, customerId) {
     throw new Error("You are not authorize to confirm this payment");
   }
 
-  if (!["PAYOS", "MOMO"].includes(order.paymentMethod)) {
-    throw new Error("Order is not QR transfer payment method");
+  if (!["PAYOS", "MOMO", "VNPAY"].includes(order.paymentMethod)) {
+    throw new Error("Order does not use an online payment method");
   }
 
   if (order.paymentStatus === "paid") {

@@ -53,11 +53,15 @@ export async function getOverviewStatsService(from, to) {
             totalOrders,
             completedOrders,
             pendingOrders,
+            processingOrders,
+            deliveryOrders,
             cancelledOrders
         ] = await Promise.all([
             Order.countDocuments(orderMatchCondition),
             Order.countDocuments({ ...orderMatchCondition, purchaseStatus: "completed" }),
             Order.countDocuments({ ...orderMatchCondition, purchaseStatus: "pending" }),
+            Order.countDocuments({ ...orderMatchCondition, purchaseStatus: "processing" }),
+            Order.countDocuments({ ...orderMatchCondition, purchaseStatus: "delivery" }),
             Order.countDocuments({ ...orderMatchCondition, purchaseStatus: "canceled" })
         ]);
 
@@ -86,8 +90,8 @@ export async function getOverviewStatsService(from, to) {
         byStatus.forEach(s => {
             const key = (s._id || "").toString();
             if (key === "completed") paidAmount = s.total;
-            else if (key === "pending") pendingAmount = s.total;
-            else if (key === "canceled" || key === "cancelled") cancelledAmount = s.total;
+            else if (key === "pending" || key === "processing" || key === "delivery") pendingAmount += s.total;
+            else if (key === "canceled" || key === "cancelled") cancelledAmount += s.total;
         });
 
         // Build match condition for supply receipts with optional date filter
@@ -139,6 +143,8 @@ export async function getOverviewStatsService(from, to) {
                 totalCategories,
                 lowStockBooks,
                 pendingOrders,
+                processingOrders,
+                deliveryOrders,
                 completedOrders,
                 cancelledOrders,
                 totalProfit,
@@ -523,17 +529,11 @@ export async function getPaymentMethodsStatsService(from, to) {
 
         const paymentStats = await Order.aggregate(pipeline);
 
-        // Calculate total orders for percentage
-        // Optionally filter out unwanted methods at server-side (vnpay, payos)
-        const filtered = paymentStats.filter(s => {
-            const m = (s._id || "").toString().toLowerCase();
-            return m !== "vnpay" && m !== "payos";
-        });
+        // Calculate total orders and percentage across all payment methods (COD, PAYOS, VNPAY, MOMO, CARD)
+        const totalOrders = paymentStats.reduce((sum, stat) => sum + stat.count, 0);
 
-        const totalOrders = filtered.reduce((sum, stat) => sum + stat.count, 0);
-
-        const methodsWithPercentage = filtered.map(stat => ({
-            method: stat._id,
+        const methodsWithPercentage = paymentStats.map(stat => ({
+            method: stat._id || "COD",
             count: stat.count,
             totalAmount: stat.totalAmount,
             percentage: totalOrders > 0 ? Math.round((stat.count / totalOrders) * 100) : 0

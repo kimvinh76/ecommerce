@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,22 +10,59 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, Loader2, RefreshCw } from "lucide-react";
 import { useProductDeletionMonitor } from "@/hooks/useProductDeletionMonitor";
+import { getOrderByOrderCode } from "@/services/PaymentService";
+import { Order } from "@/types/order.type";
+import { formatPaymentMethod } from "@/lib/utils";
+
+const isMongoObjectId = (value?: string | null) =>
+  Boolean(value && /^[a-f\d]{24}$/i.test(value));
 
 const PaymentCancelContent = () => {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const [orderData, setOrderData] = useState<Order | null>(null);
 
   // Monitor for deleted products during payment
   useProductDeletionMonitor();
 
+  const status = searchParams.get("status");
   const orderCode = searchParams.get("orderCode");
-  const orderId = searchParams.get("orderId");
+  const orderIdParam = searchParams.get("orderId");
+  const methodParam = searchParams.get("method");
   // reason/message tra ve tu backend de hien thong bao dung tinh huong.
   const reason = searchParams.get("reason");
   const message = searchParams.get("message");
-  const hasOrderCode = Boolean(orderCode || orderId);
+
+  const resolvedMongoId =
+    (isMongoObjectId(orderIdParam) ? orderIdParam : "") ||
+    orderData?._id ||
+    "";
+  const resolvedOrderCode =
+    orderCode || (!isMongoObjectId(orderIdParam) ? orderIdParam : "") || "";
+
+  useEffect(() => {
+    const fetchOrderFallback = async () => {
+      if (!resolvedOrderCode) return;
+      try {
+        const order: Order = await getOrderByOrderCode(resolvedOrderCode);
+        if (order) {
+          setOrderData(order);
+        }
+      } catch {
+        // Ignore if user is unauthenticated or order code lookup fails
+      }
+    };
+
+    if (resolvedOrderCode && (!isMongoObjectId(orderIdParam) || !methodParam)) {
+      fetchOrderFallback();
+    }
+  }, [resolvedOrderCode, orderIdParam, methodParam]);
+
+  const hasValidContext = Boolean(
+    resolvedOrderCode || resolvedMongoId || status === "FAILED" || message,
+  );
 
   const isAutoCanceled = reason === "ORDER_CANCELED";
   const headerText = isAutoCanceled
@@ -33,15 +70,18 @@ const PaymentCancelContent = () => {
     : "Thanh toán thất bại";
   const descriptionText = isAutoCanceled
     ? "Đơn hàng đã quá thời gian thanh toán. Nếu bạn đã thanh toán, vui lòng liên hệ để được hỗ trợ hoàn tiền."
-    : "Giao dịch chưa hoàn tất. Bạn có thể quay lại đơn hàng để thanh toán lại.";
+    : "Giao dịch chưa hoàn tất hoặc đã bị hủy. Bạn có thể quay lại đơn hàng để thanh toán lại hoặc chọn phương thức khác.";
   const statusText = isAutoCanceled ? "Đơn đã bị hủy" : "Thanh toán thất bại";
   const noteText = isAutoCanceled
     ? "*Nếu bạn đã thanh toán, vui lòng liên hệ admin để được xử lý hoàn tiền."
     : "*Bạn chưa bị trừ tiền cho giao dịch này.";
 
-  if (!hasOrderCode) {
+  if (!hasValidContext) {
     return null;
   }
+
+  const rawMethod = orderData?.paymentMethod || methodParam;
+  const displayMethod = rawMethod ? formatPaymentMethod(rawMethod) : null;
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
@@ -54,23 +94,35 @@ const PaymentCancelContent = () => {
           <CardTitle className="text-2xl font-bold text-gray-900 text-center mt-4">
             {headerText}
           </CardTitle>
-          <p className="text-gray-500 text-sm text-center max-w-xs">
+          <p className="text-gray-500 text-sm text-center max-w-sm">
             {message || descriptionText}
           </p>
         </CardHeader>
 
         <CardContent className="space-y-6 pt-4">
           <div className="bg-red-50 p-4 rounded-lg border border-red-100 space-y-3">
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-600">Mã đơn hàng:</span>
-              <span className="font-bold text-gray-900">
-                #{orderCode || orderId}
-              </span>
-            </div>
+            {(resolvedOrderCode || resolvedMongoId) && (
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">Mã đơn hàng:</span>
+                <span className="font-bold text-gray-900">
+                  #
+                  {resolvedOrderCode ||
+                    resolvedMongoId.slice(-6).toUpperCase()}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between text-sm">
               <span className="text-gray-600">Trạng thái:</span>
               <span className="font-bold text-red-600">{statusText}</span>
             </div>
+            {displayMethod && (
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">Phương thức:</span>
+                <span className="font-medium text-gray-900">
+                  {displayMethod}
+                </span>
+              </div>
+            )}
             <div className="text-xs text-red-500 mt-2 italic">
               {noteText}
             </div>
@@ -78,17 +130,17 @@ const PaymentCancelContent = () => {
         </CardContent>
 
         <CardFooter className="flex flex-col sm:flex-row gap-3 pt-2">
-          {orderId ? (
+          {resolvedMongoId && !isAutoCanceled ? (
             <Button
-              className="w-full"
-              onClick={() => router.push(`/orders/${orderId}`)}
+              className="w-full cursor-pointer"
+              onClick={() => router.push(`/orders/${resolvedMongoId}`)}
             >
-              Thanh toán lại
+              <RefreshCw className="w-4 h-4 mr-2" /> Thanh toán lại
             </Button>
           ) : null}
           <Button
             variant="outline"
-            className="w-full border-gray-300"
+            className="w-full border-gray-300 cursor-pointer"
             onClick={() => router.push("/")}
           >
             <ArrowLeft className="w-4 h-4 mr-2" /> Về trang chủ
