@@ -12,10 +12,11 @@
 - **Cột trái:**
   - **Khối ① — Địa chỉ nhận hàng:** Dropdown chọn địa chỉ đã lưu + ô nhập Họ tên, SĐT, Địa chỉ chi tiết.
   - **Khối ② — Danh sách sách đặt mua:** Ảnh nhỏ, Tên sách, Số lượng, Đơn giá *(đã áp mức giảm Event cao nhất)*, Thành tiền.
-  - **Khối ③ — Phương thức thanh toán (3 Radio Card):**
+  - **Khối ③ — Phương thức thanh toán (4 Radio Card):**
     - `( )` Thanh toán khi nhận hàng (COD)
-    - `(●)` Chuyển khoản ngân hàng (VietQR) `[Badge: Khuyên dùng]`
-    - `( )` Ví điện tử MoMo (Sandbox)
+    - `(●)` Chuyển khoản ngân hàng (VietQR)
+    - `( )` Cổng thanh toán VNPay
+    - `( )` Ví điện tử MoMo
 - **Cột phải:**
   - **Khối ④ — Mã giảm giá (Coupon):** Ô input nhập mã + nút `[Áp dụng]` / `[Bỏ mã]`.
   - **Khối ⑤ — Tóm tắt đơn hàng:** Tạm tính, Vận chuyển (Miễn phí), Giảm giá Coupon, **Tổng thanh toán**, nút chính **`[Đặt hàng]`**.
@@ -23,7 +24,7 @@
 ### Chú thích nghiệp vụ (Figma Annotations)
 
 - **① Validation Địa chỉ:** Bắt buộc nhập đủ Họ tên, SĐT, Địa chỉ (`min 1`). Nếu là địa chỉ mới, hệ thống tự động lưu vào Sổ địa chỉ sau khi tạo đơn thành công.
-- **③ Quy tắc chọn Thanh toán:** Mặc định chọn `COD`. Khi chọn `MOMO` mà cổng bảo trì (`MOMO_UNAVAILABLE`), hiển thị **Popup 1B** hỏi ý kiến khách hàng — **không tự ý chuyển trang**.
+- **③ Quy tắc chọn Thanh toán:** Mặc định chọn `COD`. Nếu chọn `VNPAY`, chuyển hướng sang cổng VNPay Sandbox ký HMAC-SHA512. Nếu chọn `MOMO` mà cổng bảo trì (`MOMO_UNAVAILABLE`), hiển thị **Popup 1B** hỏi ý kiến khách hàng — **không tự ý chuyển trang**. Trên trang Chi tiết đơn (`/orders/[id]`), đơn còn `unpaid`/`failed` được phép đổi phương thức thanh toán online khác trước khi bấm Thanh toán lại.
 - **④ Quy tắc Coupon:** Tự động viết hoa (`toUpperCase()`), kiểm tra hiệu lực, lượt dùng, đơn tối thiểu (`minOrderValue`) và trần giảm tối đa (`maxDiscount`).
 - **⑤ Trừ tồn kho:** Khi bấm `[Đặt hàng]`, chạy MongoDB Transaction kiểm tra và trừ tồn kho tức thời; hết hàng thì rollback và báo tên sách cụ thể.
 

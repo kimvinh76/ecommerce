@@ -7,9 +7,9 @@
 
 ---
 
-## 1. Ma trận Kịch bản Kiểm thử UAT (26 Test Cases)
+## 1. Ma trận Kịch bản Kiểm thử UAT (27 Test Cases)
 
-### A. Giỏ hàng, Đặt hàng & Thanh toán (COD / VietQR / MoMo Fallback)
+### A. Giỏ hàng, Đặt hàng & Thanh toán (COD / VietQR / VNPay / MoMo)
 
 | TC ID | Loại | Kịch bản kiểm thử | Điều kiện đầu vào | Các bước thực hiện | Kết quả mong đợi (Expected Result) | Trạng thái | Minh chứng |
 |---|---|---|---|---|---|---|---|
@@ -22,9 +22,10 @@
 | **UAT-07** | Edge | Hủy thanh toán trên trang VietQR | Đang ở `/payment/transfer/[id]` | Bấm nút **"Hủy thanh toán"** | Đơn chuyển `paymentStatus = failed`, banner chi tiết hiển thị *"Thanh toán chưa hoàn tất"* và cho phép thanh toán lại. | `Pass` | [Hủy thanh toán](./evidence/uat-07-payment-failed-banner.png) |
 | **UAT-08** | Happy | Thanh toán **MoMo Sandbox** (Môi trường Local IP VN) | Chạy BE/FE local, cấu hình `.env` MoMo | Chọn **Ví điện tử MoMo** → bấm "Đặt hàng" | BE gọi MoMo nhận `200 OK`, chuyển hướng sang trang thanh toán MoMo Sandbox. | `Pass` | *(Kiểm thử Local)* |
 | **UAT-09** | Edge | **MoMo bảo trì (403 trên Render)** → Khách đồng ý chuyển VietQR | Môi trường Render (MoMo trả 403) | Chọn **MoMo** → bấm "Đặt hàng" → bấm **"Chuyển sang VietQR"** trên Popup | Hiện popup hỏi ý kiến (không tự nhảy trang); sau khi đồng ý, đơn đổi sang `PAYOS` và mở trang mã QR. | `Pass` | [Popup MoMo](./evidence/uat-09-momo-fallback-popup.png) · [VietQR](./evidence/uat-05-vietqr-page.png) |
-| **UAT-10** | Edge | **MoMo bảo trì (403)** → Khách bấm "Để sau" | Môi trường Render (MoMo trả 403) | Chọn **MoMo** → bấm "Đặt hàng" → bấm **"Để sau (Xem đơn hàng)"** | Không mở trang QR, điều hướng về `/orders/[id]` ở trạng thái `pending / unpaid`. | `Pass` | [Popup MoMo](./evidence/uat-09-momo-fallback-popup.png) · [Chờ thanh toán](./evidence/uat-10-pending-payment-banner.png) |
-| **UAT-11** | Edge | Hủy đơn hàng ở trạng thái `processing` / `delivery` | Đơn có 3 cuốn sách A (tồn kho hiện tại = 7) | Admin chuyển đơn sang `canceled` | Đơn chuyển `canceled`, tồn kho sách A tự động cộng lại thành **10**. | `Pass` | — |
+| **UAT-10** | Edge | **MoMo bảo trì (403)** → Khách bấm "Để sau" & đổi phương thức thanh toán lại | Môi trường Render (MoMo trả 403) | Chọn **MoMo** → bấm "Đặt hàng" → bấm **"Để sau"** → trên chi tiết đơn đổi sang **VietQR/VNPay** & bấm Thanh toán ngay | Điều hướng về `/orders/[id]` (`unpaid`), cho phép chọn lại phương thức thanh toán online khác và thanh toán thành công. | `Pass` | [Popup MoMo](./evidence/uat-09-momo-fallback-popup.png) · [Chờ thanh toán](./evidence/uat-10-pending-payment-banner.png) |
+| **UAT-11** | Edge | Hủy đơn hàng ở trạng thái `processing` / `delivery` (hoặc tự hủy quá hạn 20p/24h) | Đơn có 3 cuốn sách A (tồn kho hiện tại = 7) | Admin chuyển đơn sang `canceled` hoặc job tự hủy quá hạn chạy | Đơn chuyển `canceled`, tồn kho sách A tự động cộng lại thành **10**. | `Pass` | — |
 | **UAT-12** | Negative | Chuyển trạng thái đơn trái quy tắc (`completed` → `canceled`) | Đơn đã ở trạng thái `completed` | Gửi yêu cầu đổi trạng thái sang `canceled` | Hệ thống từ chối: *"Không thể chuyển từ completed sang canceled"*. | `Pass` | — |
+| **UAT-27** | Happy | Thanh toán qua **Cổng VNPay Sandbox** (Thẻ test NCB) | Đã cấu hình `VNP_TMN_CODE`, `VNP_HASH_SECRET` | Chọn **Cổng thanh toán VNPay** → chọn ngân hàng **NCB** → nhập thẻ test & OTP `123456` | Xác thực chữ ký HMAC-SHA512 tại `/vnpay-return`, cập nhật `paid / processing` và chuyển về `/payment/return`. | `Pass` | — |
 
 ---
 
@@ -67,6 +68,7 @@
 | **BUG-05** | `High` | Sự kiện giảm giá tạo trong ngày hôm nay không áp dụng ngoài giao diện khách hàng. | (1) `EventService.js` gán cứng `status: 'upcoming'` dù ngày bắt đầu là hôm nay. (2) Server Render chạy múi giờ UTC khiến `endDate` dạng `YYYY-MM-DD` bị tính hết hạn từ 07:00 sáng giờ VN. | Chuẩn hóa múi giờ `Asia/Ho_Chi_Minh` (`UTC+7`) cho Event & Coupon (`00:00:00` → `23:59:59.999`) và tự động xác định trạng thái `active/upcoming/inactive` khi tạo sự kiện. | `Closed` |
 | **BUG-06** | `Low` | Trang chủ thiếu nút dẫn vào danh mục toàn bộ sách (`/collections`), và link "Giới thiệu" trên Navbar bị 404 khi bấm từ trang con. | `Navbar.tsx` dùng đường dẫn tương đối `href="about"` thiếu dấu `/` và chưa gắn link `/collections`. | Sửa `href="/about"`, bổ sung mục **"Tất cả sách"** trên Navbar và nút **"Xem toàn bộ sách →"** trên Trang chủ. | `Closed` |
 | **BUG-07** | `Medium` | Sau khi khách bấm **"Hủy thanh toán"** trên trang VietQR, trang chi tiết đơn vẫn hiện banner xanh *"Đặt hàng thành công!"*. | Banner đầu trang `/orders/[id]` hardcode trạng thái thành công mà không phân biệt `canceled`, `failed`, hay `unpaid` online. | Cập nhật banner hiển thị đúng theo trạng thái thực tế: *Đơn hàng đã bị hủy* (đỏ), *Thanh toán chưa hoàn tất* (cam, hướng dẫn thanh toán lại), *Chờ thanh toán* (xanh dương), và *Đặt hàng thành công* (xanh lá). | `Closed` |
+| **BUG-08** | `High` | Job tự hủy đơn quá hạn (`autoCancelOrders.js`) không hoàn lại tồn kho và bỏ sót đơn `VNPAY`. | Job dùng `Order.updateMany` cập nhật thẳng `purchaseStatus = "canceled"` bỏ qua `updateOrderService`, và chỉ lọc `["MOMO", "PAYOS"]`. | Chuyển sang gọi `updateOrderService` trong Transaction cho từng đơn quá hạn (hoàn lại tồn kho chính xác) và bổ sung `"VNPAY"`. | `Closed` |
 
 ---
 

@@ -34,7 +34,7 @@ cd ecommerce
 ### Bước 2: Cài đặt & Cấu hình Backend
 ```bash
 cd backend
-npm install
+npm install --legacy-peer-deps
 ```
 
 Tạo file `.env` trong thư mục `backend/` (tham khảo `backend/example.env`):
@@ -60,6 +60,10 @@ MOMO_SECRET_KEY=your_momo_secret_key
 MOMO_REQUEST_TYPE=payWithMethod
 MOMO_RETURN_URL=http://localhost:8081/api/v1/payment/momo-return
 MOMO_IPN_URL=http://localhost:8081/api/v1/payment/momo-ipn
+VNP_TMN_CODE=your_vnpay_tmn_code
+VNP_HASH_SECRET=your_vnpay_hash_secret
+VNP_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+VNP_RETURN_URL=http://localhost:8081/api/v1/payment/vnpay-return
 ```
 
 Khởi chạy Backend:
@@ -102,17 +106,18 @@ Phụ trách cấu hình môi trường, triển khai hệ thống, kiểm tra l
 
 ### 🩺 Chẩn đoán & Xử lý sự cố (Troubleshooting)
 - **Lỗi đăng nhập tài khoản mới:** Kiểm tra luồng xác thực và log backend, phát hiện mật khẩu bị mã hóa 2 lần (double-hash) và khắc phục.
-- **Sự cố thanh toán MoMo Sandbox & VietQR:** Phân tích log phản hồi trên Render, phát hiện `nginx` của MoMo Sandbox trả `403` với dải IP datacenter nước ngoài (trong khi local IP Việt Nam vẫn trả `200`). Bổ sung luồng thông báo cho người dùng chuyển sang Chuyển khoản VietQR, đồng thời xử lý lỗi Next.js `<Image>` chặn ảnh QR định dạng `.svg` (`unoptimized`).
+- **Sự cố thanh toán MoMo Sandbox, VietQR & Tích hợp VNPay Sandbox:** Phân tích log phản hồi trên Render (cả Singapore và Oregon), phát hiện `nginx` của MoMo Sandbox chặn dải IP datacenter nước ngoài (`403`, trong khi IP Việt Nam vẫn `200`). Bổ sung luồng thông báo cho người dùng chuyển sang VietQR, sửa lỗi Next.js `<Image>` chặn ảnh QR `.svg` (`unoptimized`), và tích hợp thêm **VNPay Sandbox (HMAC-SHA512)** hoạt động ổn định trên Render.
+- **Lỗi build dependency trên Render Node 24:** Khắc phục xung đột peer-dependency giữa `multer-storage-cloudinary@4.0.0` và `cloudinary@2.8.0` bằng cấu hình `npm install --legacy-peer-deps`.
 - **Lỗi mất dữ liệu sự kiện khuyến mại & lệch múi giờ:** Truy vết payload từ Frontend sang Backend, sửa lỗi thiếu trường `bookIds`/`categoryIds` trong TypeScript interface; đồng bộ múi giờ `Asia/Ho_Chi_Minh` (`UTC+7`) cho Backend để tránh sự kiện/coupon hết hạn sớm trên server UTC.
 - **Lỗi fetch dữ liệu trang Admin:** Chuyển cơ chế gọi API sang `useSWR`, sửa lỗi SWR truyền nhầm key vào tham số hàm fetcher (khiến dropdown Nhà cung cấp bị rỗng), sửa lỗi lệch trường phân trang `total`/`totalItems` và cấu hình tìm kiếm debounce 500ms.
 
 ### 🛡️ Hỗ trợ vận hành dữ liệu & Người dùng
 - Xử lý đồng bộ giỏ hàng khi quản trị viên xóa mềm sản phẩm (`isDeleted`): tự động loại sản phẩm đã xóa và tính lại tổng tiền cho cả khách vãng lai lẫn tài khoản đăng nhập.
-- Rà soát tồn kho: trừ kho trong MongoDB Transaction khi tạo đơn, hoàn kho khi hủy đơn, khóa sửa phiếu nhập đã xác nhận và hiển thị đầy đủ mã phiếu 24 ký tự (ObjectId) để tra cứu.
-- Sửa banner trạng thái chi tiết đơn hàng hiển thị đúng theo từng trạng thái (`canceled`, `failed`, `unpaid`, `paid`) và chuyển hướng an toàn về trang chủ khi URL sản phẩm thiếu ID.
+- Rà soát tồn kho: trừ kho trong MongoDB Transaction khi tạo đơn, sửa lỗi job tự hủy quá hạn (`autoCancelOrders.js`) bỏ sót bước hoàn kho khi hủy đơn `unpaid`/`failed`, khóa sửa phiếu nhập đã xác nhận và hiển thị đầy đủ mã phiếu 24 ký tự (ObjectId) để tra cứu.
+- Cho phép đổi phương thức thanh toán online ngay trên trang chi tiết đơn, sửa banner trạng thái hiển thị đúng theo từng trạng thái (`canceled`, `failed`, `unpaid`, `paid`) và chuyển hướng an toàn về trang chủ khi URL sản phẩm thiếu ID.
 
 ---
 
 ## 🛠️ Công cụ sử dụng
 - **Chẩn đoán & Kiểm tra:** Chrome DevTools (Network / Console), Postman, MongoDB Compass
-- **Môi trường & Triển khai:** Node.js, Next.js 15, MongoDB Atlas, Render, Cloudinary, MoMo Sandbox, VietQR, Git/GitHub
+- **Môi trường & Triển khai:** Node.js, Next.js 15, MongoDB Atlas, Render, Cloudinary, VNPay Sandbox, MoMo Sandbox, VietQR, Git/GitHub

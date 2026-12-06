@@ -9,7 +9,7 @@ Tài liệu này tổng hợp **cách truy cập hệ thống**, **hướng dẫ
 |---|---|
 | 📘 **[01. Mini SRS — User Stories, AC & Business Rules](./ba-portfolio/01_SRS_USER_STORIES_AC.md)** | Phân quyền RBAC, 7 User Stories theo mẫu `Given–When–Then`, 10 Business Rules & Edge Cases |
 | 📐 **[02. Bộ Sơ đồ Nghiệp vụ](./ba-portfolio/02_DIAGRAMS.md)** | Use Case, Swimlane Flow (Checkout & MoMo Fallback), State Transition Đơn hàng, Sequence & Core ERD |
-| 🧪 **[03. Bảng 26 UAT Test Cases & Nhật ký Lỗi](./ba-portfolio/03_UAT_TEST_CASES.md)** | 26 kịch bản kiểm thử UAT kèm 21 ảnh minh chứng và 7 lỗi thực tế đã khắc phục |
+| 🧪 **[03. Bảng 27 UAT Test Cases & Nhật ký Lỗi](./ba-portfolio/03_UAT_TEST_CASES.md)** | 27 kịch bản kiểm thử UAT kèm 21 ảnh minh chứng và 8 lỗi thực tế đã khắc phục |
 | 🎨 **[04. Đặc tả Giao diện & Chú thích Nghiệp vụ](./ba-portfolio/04_WIREFRAME_SPEC.md)** | Bố cục và ghi chú nghiệp vụ (Annotations) cho 4 màn hình trọng tâm |
 
 ---
@@ -37,7 +37,7 @@ cd ecommerce
 ### Bước 2: Chạy Backend
 ```bash
 cd backend
-npm install
+npm install --legacy-peer-deps
 ```
 Tạo file `backend/.env` (dựa trên `backend/example.env`):
 ```env
@@ -61,6 +61,10 @@ MOMO_SECRET_KEY=...
 MOMO_REQUEST_TYPE=payWithMethod
 MOMO_RETURN_URL=http://localhost:8081/api/v1/payment/momo-return
 MOMO_IPN_URL=http://localhost:8081/api/v1/payment/momo-ipn
+VNP_TMN_CODE=...
+VNP_HASH_SECRET=...
+VNP_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+VNP_RETURN_URL=http://localhost:8081/api/v1/payment/vnpay-return
 ```
 Chạy server:
 ```bash
@@ -91,8 +95,8 @@ Phụ trách phân tích và đặc tả các quy tắc nghiệp vụ chính c�
 
 ### 🔄 1. Quy trình Đơn hàng & Vòng đời Thanh toán
 - **Quản lý trạng thái đơn hàng:** Định nghĩa luồng chuyển trạng thái (`pending` → `processing` → `delivery` → `completed`, cùng nhánh hủy `canceled`) và trạng thái thanh toán (`unpaid`, `paid`, `failed`, `refunded`).
-- **Quy tắc tự động hủy đơn quá hạn:** Đơn thanh toán lỗi (`failed`) tự động hủy sau **10 phút**; đơn chưa thanh toán tự động hủy sau **24 giờ**.
-- **Đa phương thức & Luồng dự phòng:** Tách rõ 3 phương thức (`COD`, `Chuyển khoản VietQR`, `Ví MoMo Sandbox`). Khi cổng MoMo tạm bảo trì, hệ thống hiển thị hộp thoại hỏi ý kiến khách hàng trước khi chuyển sang VietQR và cho phép thanh toán lại với đơn lỗi.
+- **Quy tắc tự động hủy đơn quá hạn:** Đơn thanh toán lỗi (`failed`) tự động hủy sau **20 phút**; đơn chưa thanh toán (`unpaid`) tự động hủy sau **1 ngày (24 giờ)** — tự động hoàn tồn kho qua Transaction khi hủy.
+- **Đa phương thức & Đổi phương thức thanh toán:** Tách rõ 4 phương thức (**COD, Chuyển khoản VietQR, VNPay Sandbox, MoMo Sandbox**). Khi cổng MoMo bảo trì, hệ thống hiển thị hộp thoại hỏi ý kiến khách hàng trước khi chuyển sang VietQR; cho phép thanh toán lại và **đổi phương thức thanh toán online** ngay trên trang chi tiết đơn.
 
 ### 🏷️ 2. Quy tắc Khuyến mại & Mã giảm giá
 - **Sự kiện giảm giá 3 phạm vi:** Quản lý sự kiện áp dụng theo **Toàn bộ cửa hàng**, **Danh mục**, hoặc **Sản phẩm cụ thể** (chuẩn hóa ngày hiệu lực theo giờ Việt Nam `UTC+7`).
@@ -106,4 +110,4 @@ Phụ trách phân tích và đặc tả các quy tắc nghiệp vụ chính c�
 
 ### ⭐ 4. Đánh giá sản phẩm & Kiểm thử Nghiệm thu (UAT)
 - **Ràng buộc đánh giá:** Chỉ cho phép đánh giá (kèm ảnh) đối với sản phẩm thuộc đơn hàng đã hoàn thành (`completed`); Admin kiểm duyệt theo trạng thái `pending` / `approved` / `hidden`.
-- **Kiểm thử nghiệm thu (UAT):** Lập 26 kịch bản UAT, kiểm thử trực tiếp trên bản deploy kèm 21 ảnh minh chứng và ghi nhận/theo dõi 7 lỗi thực tế đến khi đóng (`Closed`).
+- **Kiểm thử nghiệm thu (UAT):** Lập 27 kịch bản UAT, kiểm thử trực tiếp trên bản deploy kèm 21 ảnh minh chứng và ghi nhận/theo dõi 8 lỗi thực tế đến khi đóng (`Closed`).
