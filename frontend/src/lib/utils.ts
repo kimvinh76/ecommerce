@@ -20,6 +20,50 @@ export function formatPrice(price: number) {
   }).format(price);
 }
 
+export function formatPaymentMethod(
+  method?: string | null,
+  compact = false,
+): string {
+  const normalized = (method || "").trim().toUpperCase();
+  if (compact) {
+    switch (normalized) {
+      case "COD":
+      case "CASH":
+        return "COD (Tiền mặt)";
+      case "PAYOS":
+      case "VIETQR":
+        return "VietQR";
+      case "VNPAY":
+        return "VNPay";
+      case "MOMO":
+        return "MoMo";
+      case "CARD":
+      case "CREDITCARD":
+        return "Thẻ ngân hàng";
+      default:
+        return method || "Chưa xác định";
+    }
+  }
+
+  switch (normalized) {
+    case "COD":
+    case "CASH":
+      return "Thanh toán khi nhận hàng (COD)";
+    case "PAYOS":
+    case "VIETQR":
+      return "Chuyển khoản ngân hàng (VietQR)";
+    case "VNPAY":
+      return "Cổng thanh toán VNPay";
+    case "MOMO":
+      return "Ví điện tử MoMo";
+    case "CARD":
+    case "CREDITCARD":
+      return "Thẻ ngân hàng";
+    default:
+      return method || "Chưa xác định";
+  }
+}
+
 export const normalizeString = (str: string) => {
   return (
     str

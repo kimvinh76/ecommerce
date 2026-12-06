@@ -5,7 +5,7 @@
 > - 🛠️ **[Hồ sơ Kỹ thuật — IT Support / Helpdesk &amp; Triển khai](./docs/README_IT_SUPPORT.md)** *(Cấu hình môi trường, hướng dẫn chạy, chẩn đoán sự cố & vận hành)*
 > - 📊 **[Hồ sơ Nghiệp vụ — Business Analyst (BA)](./docs/README_BA.md)** *(Quy tắc khuyến mại/coupon, vòng đời đơn hàng, tồn kho, edge cases & hướng dẫn chạy)*
 
-Hệ thống thương mại điện tử chuyên bán sách, xây dựng bằng **Node.js + Express** (backend) và **Next.js + TypeScript** (frontend). Ứng dụng hỗ trợ mua sắm cho cả khách vãng lai và người dùng đăng nhập, tích hợp thanh toán **PayOS** và lưu trữ ảnh **Cloudinary**.
+Hệ thống thương mại điện tử chuyên bán sách, xây dựng bằng **Node.js + Express** (backend) và **Next.js + TypeScript** (frontend). Ứng dụng hỗ trợ mua sắm cho cả khách vãng lai và người dùng đăng nhập, tích hợp thanh toán đa phương thức (**COD, Chuyển khoản VietQR, VNPay Sandbox, MoMo Sandbox**) và lưu trữ ảnh **Cloudinary**.
 
 ---
 
@@ -24,7 +24,7 @@ Hệ thống thương mại điện tử chuyên bán sách, xây dựng bằng 
 
 | Phần              | Công nghệ                                                                                                  |
 | ------------------ | ------------------------------------------------------------------------------------------------------------ |
-| **Backend**  | Node.js · Express.js · MongoDB + Mongoose · JWT · Cloudinary · PayOS · Nodemailer · Passport OAuth    |
+| **Backend**  | Node.js · Express.js · MongoDB + Mongoose · JWT · Cloudinary · VNPay · MoMo · VietQR · Nodemailer · Passport OAuth |
 | **Frontend** | Next.js 15 · TypeScript · Tailwind CSS · Zustand · SWR · React Hook Form · Zod · Axios · SweetAlert2 |
 
 ---
@@ -35,25 +35,37 @@ Hệ thống thương mại điện tử chuyên bán sách, xây dựng bằng 
 
 ```bash
 cd backend
-npm install
+npm install --legacy-peer-deps
 ```
 
-Tạo file `.env` trong thư mục `backend/`:
+Tạo file `.env` trong thư mục `backend/` (tham khảo `backend/example.env`):
 
 ```env
-PORT=3000
-MONGO_URI=mongodb://localhost:27017/super_book
+PORTBE=8081
+API_TAG=/api/v1
+NODE_ENV=development
+FRONTEND_URL=http://localhost:3000
+MONGODB_URL=mongodb://localhost:27017/superbook
 JWT_SECRET=...
-JWT_REFRESH_SECRET=...
 CLOUDINARY_CLOUD_NAME=...
 CLOUDINARY_API_KEY=...
 CLOUDINARY_API_SECRET=...
-PAYOS_CLIENT_ID=...
-PAYOS_API_KEY=...
-PAYOS_CHECKSUM_KEY=...
 MAIL_USER=...
 MAIL_PASS=...
-FRONTEND_URL=http://localhost:3001
+BANK_BIN=970422
+BANK_ACCOUNT_NUMBER=19036479412018
+BANK_ACCOUNT_NAME=SUPER BOOKSTORE
+MOMO_ENDPOINT=https://test-payment.momo.vn/v2/gateway/api/create
+MOMO_PARTNER_CODE=MOMO
+MOMO_ACCESS_KEY=...
+MOMO_SECRET_KEY=...
+MOMO_REQUEST_TYPE=payWithMethod
+MOMO_RETURN_URL=http://localhost:8081/api/v1/payment/momo-return
+MOMO_IPN_URL=http://localhost:8081/api/v1/payment/momo-ipn
+VNP_TMN_CODE=...
+VNP_HASH_SECRET=...
+VNP_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+VNP_RETURN_URL=http://localhost:8081/api/v1/payment/vnpay-return
 ```
 
 ```bash
@@ -61,7 +73,7 @@ npm run dev    # Phát triển (nodemon tự reload)
 npm start      # Production
 ```
 
-> ✅ Backend chạy tại `http://localhost:3000`
+> ✅ Backend chạy tại `http://localhost:8081`
 
 ### Frontend
 
@@ -73,7 +85,7 @@ npm install
 Tạo file `.env.local` trong thư mục `frontend/`:
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:3000/api
+NEXT_PUBLIC_API_URL=http://localhost:8081/api/v1
 ```
 
 ```bash
@@ -82,30 +94,30 @@ npm run build    # Build production
 npm start        # Chạy sau khi build
 ```
 
-> ✅ Frontend chạy tại `http://localhost:3001`
+> ✅ Frontend chạy tại `http://localhost:3000`
 
 ---
 
 ## 🔌 Danh sách API
 
-| Endpoint                 | Chức năng                               |
-| ------------------------ | ----------------------------------------- |
-| `/api/auth`            | Đăng ký, đăng nhập, refresh token   |
-| `/api/users`           | Quản lý người dùng                   |
-| `/api/books`           | CRUD sách, tìm kiếm, lọc, phân trang |
-| `/api/categories`      | Danh mục                                 |
-| `/api/authors`         | Tác giả                                 |
-| `/api/publishers`      | Nhà xuất bản                           |
-| `/api/suppliers`       | Nhà cung cấp                            |
-| `/api/supply-receipts` | Phiếu nhập hàng                        |
-| `/api/cart`            | Giỏ hàng (user + guest)                 |
-| `/api/orders`          | Đơn hàng                               |
-| `/api/payment`         | Thanh toán PayOS + webhook               |
-| `/api/coupons`         | Mã giảm giá                            |
-| `/api/events`          | Sự kiện khuyến mại                    |
-| `/api/reviews`         | Đánh giá sản phẩm                    |
-| `/api/addresses`       | Địa chỉ giao hàng                     |
-| `/api/statistics`      | Thống kê doanh số (admin)              |
+| Endpoint                    | Chức năng                                         |
+| --------------------------- | ------------------------------------------------- |
+| `/api/v1/auth`              | Đăng ký, đăng nhập, xác thực email, hồ sơ         |
+| `/api/v1/users`             | Quản lý người dùng, khóa/mở khóa tài khoản        |
+| `/api/v1/books`             | CRUD sách, tìm kiếm, lọc khoảng giá, phân trang   |
+| `/api/v1/categories`        | Quản lý danh mục sách                             |
+| `/api/v1/authors`           | Quản lý tác giả                                   |
+| `/api/v1/publishers`        | Quản lý nhà xuất bản                              |
+| `/api/v1/suppliers`         | Quản lý nhà cung cấp                              |
+| `/api/v1/supply-receipts`   | Quản lý phiếu nhập hàng & cộng tồn kho            |
+| `/api/v1/cart`              | Giỏ hàng (khách vãng lai + thành viên, gộp giỏ)   |
+| `/api/v1/orders`            | Đặt hàng, tra cứu & cập nhật trạng thái đơn       |
+| `/api/v1/payment`           | Thanh toán VNPay, MoMo, VietQR + callback/IPN     |
+| `/api/v1/coupons`           | Quản lý & kiểm tra mã giảm giá                    |
+| `/api/v1/events`            | Sự kiện khuyến mại theo toàn sàn / danh mục / sách|
+| `/api/v1/reviews`           | Đánh giá sản phẩm kèm ảnh & kiểm duyệt Admin      |
+| `/api/v1/address`           | Sổ địa chỉ giao hàng & Tỉnh/Thành/Quận/Huyện      |
+| `/api/v1/statistics`        | Thống kê doanh thu, lợi nhuận, đơn hàng & cổng TT |
 
 📄 Chi tiết: [API_TEST_DOCUMENTATION.md](API_TEST_DOCUMENTATION.md) · 📦 Postman: [BookStore_API.postman_collection.json](BookStore_API.postman_collection.json)
 
@@ -119,11 +131,11 @@ Phụ trách phần lớn **giao diện Admin Dashboard**, tích hợp các **AP
 
 **Thanh toán & Đơn hàng**
 
-- Tích hợp PayOS: tạo link thanh toán, xử lý webhook, cập nhật trạng thái đơn tự động
-- Cho phép thanh toán lại khi đơn `failed` hoặc đã hủy lần trước
-- Tự động hủy đơn chưa thanh toán sau 1 ngày; hủy ngay sau 10 phút nếu thanh toán thất bại
-- Logic tồn kho chuẩn E-commerce: trừ khi xác nhận, cộng lại khi hủy ở trạng thái `delivery`
-- Hiển thị badge trạng thái: `refunded`, `failed`, `pending payment`
+- Tích hợp 4 phương thức thanh toán: **COD**, **Chuyển khoản VietQR**, **VNPay Sandbox (v2.1.0 HMAC-SHA512)**, và **MoMo Sandbox** (kèm hộp thoại xác nhận chuyển sang VietQR khi MoMo bảo trì)
+- Cho phép thanh toán lại và **đổi phương thức thanh toán** ngay trên chi tiết đơn khi đơn còn `unpaid` hoặc `failed`
+- Tự động hủy đơn chưa thanh toán sau **1 ngày (24 giờ)**; hủy sau **20 phút** nếu thanh toán thất bại (`failed`)
+- Logic tồn kho chuẩn E-commerce: trừ nguyên tử trong MongoDB Transaction ngay khi đặt hàng, tự động hoàn kho khi hủy đơn (kể cả khi job tự hủy quá hạn chạy)
+- Hiển thị đúng banner và badge trạng thái đơn hàng (`pending`, `processing`, `delivery`, `completed`, `canceled`, `paid`, `failed`, `refunded`)
 
 **Giỏ hàng & Giá cả**
 

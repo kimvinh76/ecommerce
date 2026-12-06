@@ -19,8 +19,8 @@ flowchart LR
         UC2["Quản lý Giỏ hàng tạm"]
         UC3["Đăng ký / Đăng nhập<br/>& Gộp giỏ hàng"]
         UC4["Áp Mã giảm giá (Coupon)"]
-        UC5["Đặt hàng & Thanh toán<br/>(COD / VietQR / MoMo)"]
-        UC6["Theo dõi / Hủy đơn &<br/>Thanh toán lại"]
+        UC5["Đặt hàng & Thanh toán<br/>(COD / VietQR / VNPay / MoMo)"]
+        UC6["Theo dõi / Hủy đơn,<br/>Đổi phương thức & Thanh toán lại"]
         UC7["Đánh giá sách<br/>(Đơn đã hoàn thành)"]
     end
 
@@ -80,8 +80,8 @@ flowchart TD
         B10["Cập nhật paymentStatus = paid<br/>& purchaseStatus = processing"]
     end
 
-    subgraph Gateway["💳 Cổng Thanh toán (MoMo / VietQR)"]
-        C1["Trang thanh toán MoMo<br/>& bắn Return/IPN Callback"]
+    subgraph Gateway["💳 Cổng Thanh toán (MoMo / VNPay / VietQR)"]
+        C1["Trang thanh toán MoMo/VNPay<br/>& bắn Return/IPN Callback"]
         C2["img.vietqr.io<br/>sinh ảnh QR động"]
     end
 
@@ -91,6 +91,7 @@ flowchart TD
 
     B5 -- "COD" --> A6
     B5 -- "PAYOS (VietQR)" --> B9 --> C2 --> A5
+    B5 -- "VNPAY" --> C1 --> B10 --> A6
     B5 -- "MOMO" --> B6 --> B7
 
     B7 -- "Có (200 OK)" --> C1 --> B10 --> A6

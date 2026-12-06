@@ -15,7 +15,8 @@ export interface Order {
     | "completed"
     | "canceled";
   paymentStatus: "unpaid" | "paid" | "failed" | "refunded";
-  paymentMethod: "COD" | "CARD" | "PAYOS" | "MOMO";
+  paymentMethod: "COD" | "CARD" | "PAYOS" | "MOMO" | "VNPAY";
+  payosOrderId?: number;
   purchaseDate: Date;
   totalAmount: number;
   receiverName: string;

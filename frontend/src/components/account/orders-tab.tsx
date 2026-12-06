@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { getAllOrderByToken } from "@/services/PaymentService";
 import { Order } from "@/types/order.type";
+import { formatPaymentMethod } from "@/lib/utils";
 
 // --- 2. Component chính: OrdersTab ---
 export function OrdersTab() {
@@ -220,7 +221,7 @@ export function OrdersTab() {
                       <div className="text-sm text-gray-600 flex items-center gap-2">
                         <CreditCard className="w-4 h-4" /> Phương thức:{" "}
                         <span className="font-medium">
-                          {order.paymentMethod}
+                          {formatPaymentMethod(order.paymentMethod)}
                         </span>
                       </div>
                       <div className="text-sm font-medium pt-1">

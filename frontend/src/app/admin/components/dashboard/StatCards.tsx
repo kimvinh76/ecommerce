@@ -20,6 +20,8 @@ interface Stats {
   totalCategories: number;
   lowStockBooks: number;
   pendingOrders: number;
+  processingOrders?: number;
+  deliveryOrders?: number;
   completedOrders: number;
   cancelledOrders: number;
   totalProfit: number;
@@ -81,7 +83,7 @@ export default function StatCards({ stats, loading }: StatCardsProps) {
         </div>
         <div className="text-xs text-emerald-100 flex justify-between border-t border-emerald-500/30 pt-3 gap-2">
           <span>
-            Chờ thanh toán:{" "}
+            Đang xử lý:{" "}
             <strong>{loading ? "..." : formatVND(stats.pendingAmount)}</strong>
           </span>
           <span>
@@ -107,7 +109,12 @@ export default function StatCards({ stats, loading }: StatCardsProps) {
           <span className="text-xs text-gray-500">so tháng trước</span>
         </div>
         <p className="text-xs text-amber-600 border-t border-gray-100 pt-3 font-medium">
-          {loading ? "..." : stats.pendingOrders} đơn chờ xử lý
+          {loading
+            ? "..."
+            : (stats.pendingOrders || 0) +
+              (stats.processingOrders || 0) +
+              (stats.deliveryOrders || 0)}{" "}
+          đơn chờ duyệt / đang giao
         </p>
       </div>
 

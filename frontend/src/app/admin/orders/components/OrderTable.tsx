@@ -127,34 +127,49 @@ const PaymentMethodBadge = ({ method }: { method: Order["paymentMethod"] }) => {
     { label: string; color: string; icon: React.ReactNode }
   > = {
     cash: {
-      label: "Tiền mặt",
-      color: "bg-blue-50 text-blue-700",
+      label: "Tiền mặt (COD)",
+      color: "bg-emerald-50 text-emerald-700",
       icon: <HandCoins className="w-3 h-3" />,
     },
     creditCard: {
-      label: "Thẻ tín dụng",
+      label: "Thẻ ngân hàng",
       color: "bg-purple-50 text-purple-700",
       icon: <CreditCard className="w-3 h-3" />,
     },
     payos: {
-      label: "PayOS",
-      color: "bg-indigo-50 text-indigo-700",
+      label: "VietQR",
+      color: "bg-blue-50 text-blue-700",
       icon: <QrCode className="h-3 w-3" />,
     },
+    vnpay: {
+      label: "VNPay",
+      color: "bg-indigo-50 text-indigo-700",
+      icon: <CreditCard className="h-3 w-3" />,
+    },
+    momo: {
+      label: "MoMo",
+      color: "bg-pink-50 text-pink-700",
+      icon: <Wallet className="h-3 w-3" />,
+    },
     COD: {
-      label: "Tiền mặt",
-      color: "bg-blue-50 text-blue-700",
+      label: "Tiền mặt (COD)",
+      color: "bg-emerald-50 text-emerald-700",
       icon: <HandCoins className="w-3 h-3" />,
     },
     CARD: {
-      label: "Thẻ tín dụng",
+      label: "Thẻ ngân hàng",
       color: "bg-purple-50 text-purple-700",
       icon: <CreditCard className="w-3 h-3" />,
     },
     PAYOS: {
-      label: "PayOS",
-      color: "bg-indigo-50 text-indigo-700",
+      label: "VietQR",
+      color: "bg-blue-50 text-blue-700",
       icon: <QrCode className="h-3 w-3" />,
+    },
+    VNPAY: {
+      label: "VNPay",
+      color: "bg-indigo-50 text-indigo-700",
+      icon: <CreditCard className="h-3 w-3" />,
     },
     MOMO: {
       label: "MoMo",

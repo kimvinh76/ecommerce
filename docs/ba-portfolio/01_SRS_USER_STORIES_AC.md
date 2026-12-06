@@ -12,7 +12,7 @@
 | Vai trò (Persona) | Mô tả | Quyền hạn chính (RBAC) |
 |---|---|---|
 | **Guest (Khách vãng lai)** | Người dùng chưa đăng nhập (`guestSessionId`) | Xem danh mục/chi tiết sách, tìm kiếm/lọc, thêm/sửa/xóa giỏ hàng tạm, đăng ký/đăng nhập (tự động gộp giỏ hàng). |
-| **Customer (Khách hàng)** | Tài khoản đã xác thực JWT (`role: user`) | Quản lý sổ địa chỉ, áp mã giảm giá, đặt hàng (COD / VietQR / MoMo), thanh toán lại đơn lỗi, theo dõi/hủy đơn, viết đánh giá cho đơn `completed`. |
+| **Customer (Khách hàng)** | Tài khoản đã xác thực JWT (`role: user`) | Quản lý sổ địa chỉ, áp mã giảm giá, đặt hàng (COD / VietQR / VNPay / MoMo), đổi phương thức & thanh toán lại đơn lỗi, theo dõi/hủy đơn, viết đánh giá cho đơn `completed`. |
 | **Admin (Quản trị viên)** | Quản trị vận hành (`role: admin`) | Toàn quyền Admin Dashboard: quản lý Sách, Danh mục, Tác giả, NXB, Nhà cung cấp, Phiếu nhập hàng, Sự kiện khuyến mại, Mã giảm giá, Đơn hàng, Kiểm duyệt Đánh giá, Thống kê doanh thu. |
 
 ---
@@ -42,9 +42,9 @@
 
 ---
 
-#### US-02: Đặt hàng với Kiểm soát Tồn kho Tức thời (Atomic Stock) & 3 Phương thức Thanh toán
+#### US-02: Đặt hàng với Kiểm soát Tồn kho Tức thời (Atomic Stock) & 4 Phương thức Thanh toán
 > **As a** Customer,  
-> **I want** to place an order choosing between COD, VietQR Bank Transfer, or MoMo Wallet with guaranteed stock availability,  
+> **I want** to place an order choosing between COD, VietQR Bank Transfer, VNPay, or MoMo Wallet with guaranteed stock availability,  
 > **So that** my books are reserved immediately without overselling.
 
 **Acceptance Criteria (AC):**
@@ -56,11 +56,12 @@
   - **Given** 1 trong các sách trong đơn không đủ tồn kho (`quantity < số lượng đặt`),  
   - **When** khách bấm "Đặt hàng",  
   - **Then** toàn bộ Transaction bị `abortTransaction()`, không tạo đơn rác, không trừ kho sách khác, và hiển thị thông báo: `Sách "<tên sách>" không đủ hàng`.
-- **AC-02.3 (3 Payment Methods):**  
+- **AC-02.3 (4 Payment Methods):**  
   - **Given** khách đang ở màn hình Checkout,  
   - **When** chọn phương thức thanh toán:  
     - `COD`: Tạo đơn → chuyển thẳng tới `/orders/[id]` với thông báo đặt hàng thành công.  
     - `PAYOS` (VietQR): Tạo đơn → gọi `/api/v1/payment/create/:id` → chuyển tới `/payment/transfer/[id]` hiển thị mã QR động (`img.vietqr.io`) kèm nội dung `SUPERBOOK-<code>`.  
+    - `VNPAY`: Tạo đơn → ký HMAC-SHA512 (v2.1.0, `UTC+7`) → chuyển hướng tới cổng VNPay Sandbox (`sandbox.vnpayment.vn`), nhận callback xác thực chữ ký tại `/vnpay-return` & `/vnpay-ipn`.  
     - `MOMO`: Tạo đơn → gọi MoMo Sandbox API ký HMAC-SHA256 → chuyển hướng tới `payUrl` của MoMo.
 
 ---
@@ -81,10 +82,10 @@
   - **Given** đơn hàng đã chuyển sang trạng thái `canceled`,  
   - **When** nhận được callback thanh toán thành công muộn từ MoMo,  
   - **Then** hệ thống từ chối chuyển sang `paid`, giữ nguyên trạng thái hủy và trả lý do `ORDER_CANCELED`.
-- **AC-03.3 (Retry Payment for Failed Order):**  
-  - **Given** đơn hàng có `paymentStatus = "failed"` và chưa bị hủy,  
-  - **When** khách bấm "Thanh toán lại",  
-  - **Then** Backend sinh `orderId` cổng thanh toán mới (`forceNewOrderId = true`) để tránh lỗi trùng mã giao dịch phía cổng thanh toán.
+- **AC-03.3 (Switch Payment Method & Retry for Unpaid/Failed Order):**  
+  - **Given** đơn hàng có `paymentStatus` là `"unpaid"` hoặc `"failed"` và chưa bị hủy,  
+  - **When** khách chọn phương thức thanh toán online khác (`VietQR` / `VNPay` / `MoMo`) trên trang chi tiết đơn và bấm "Thanh toán ngay" / "Thanh toán lại",  
+  - **Then** Backend cập nhật `paymentMethod` mới, sinh mã giao dịch mới (`forceNewOrderId = true`) và điều hướng tới cổng thanh toán tương ứng.
 
 ---
 
@@ -157,7 +158,7 @@
 | Mã BR | Phân hệ | Quy tắc Nghiệp vụ / Ngoại lệ (Edge Case) | Cách hệ thống xử lý |
 |---|---|---|---|
 | **BR-01** | Đơn hàng | Chuyển trạng thái đơn hàng không hợp lệ (vd: `completed` → `canceled` hoặc `pending` → `completed`) | Chặn tuyệt đối qua bảng `validTransitions` trong `OrderService.js`, trả lỗi nghiệp vụ. |
-| **BR-02** | Tồn kho | Hủy đơn hàng ở trạng thái `pending`, `processing`, hoặc `delivery` | Tự động hoàn lại (`$inc: { quantity: +item.quantity }`) toàn bộ số lượng sách trong MongoDB Transaction. |
+| **BR-02** | Tồn kho | Hủy đơn hàng (thủ công hoặc tự động hủy quá hạn `20 phút` với `failed` / `24 giờ` với `unpaid`) | Tự động gọi `updateOrderService` trong MongoDB Transaction để hoàn lại (`$inc: { quantity: +item.quantity }`) toàn bộ số lượng sách. |
 | **BR-03** | Tồn kho | 2 khách cùng đặt cuốn sách cuối cùng tại cùng thời điểm | Truy vấn nguyên tử `{ _id, quantity: { $gte: qty } }` trong Transaction → chỉ 1 người thành công, người còn lại nhận thông báo hết hàng. |
 | **BR-04** | Khuyến mại | 1 sách nằm trong nhiều sự kiện `active` cùng lúc | Tự động áp **1 sự kiện có `%` giảm cao nhất** (không cộng dồn % để tránh lỗ). |
 | **BR-05** | Mã giảm giá | Mã giảm giá `%` ra số tiền lớn hơn `maxDiscount` hoặc lớn hơn tổng đơn | Giới hạn tối đa bằng `Math.min(discount, maxDiscount, subtotal)`, đảm bảo `totalAmount >= 0`. |

@@ -56,8 +56,10 @@ export async function buildOrderSuccessMail(order) {
     </tr>
   `).join('');
 
+  const displayOrderCode = order.payosOrderId || String(order._id || "").slice(-6).toUpperCase();
+
   return {
-    subject: `Xác nhận đơn hàng #${order.payosOrderId}`,
+    subject: `Xác nhận đơn hàng #${displayOrderCode}`,
     html: `
       <div style="background-color: #f9f9f9; padding: 40px 0; width: 100%;">
         <div style="${containerStyle}; border: 1px solid #e0e0e0;">
@@ -67,7 +69,7 @@ export async function buildOrderSuccessMail(order) {
           </div>
 
           <div style="margin-bottom: 30px;">
-            <p style="margin: 5px 0;"><strong>Mã đơn hàng:</strong> #${order.payosOrderId}</p>
+            <p style="margin: 5px 0;"><strong>Mã đơn hàng:</strong> #${displayOrderCode}</p>
             <p style="margin: 5px 0;"><strong>Ngày đặt:</strong> ${new Date().toLocaleString('vi-VN')}</p>
           </div>
 
@@ -114,14 +116,16 @@ export async function buildOrderCanceledMail(order) {
     </tr>
   `).join('');
 
+  const displayOrderCode = order.payosOrderId || String(order._id || "").slice(-6).toUpperCase();
+
   return {
-    subject: `Đơn hàng #${order.payosOrderId} đã hủy`,
+    subject: `Đơn hàng #${displayOrderCode} đã hủy`,
     html: `
       <div style="background-color: #f9f9f9; padding: 40px 0; width: 100%;">
         <div style="${containerStyle}; border-top: 4px solid #757575;">
           <div style="text-align: center; margin-bottom: 30px;">
             <h1 style="color: #333; margin: 0; font-size: 24px;">Đơn hàng đã hủy</h1>
-            <p style="color: #666; margin-top: 10px;">Đơn hàng #${order.payosOrderId} đã được hủy theo yêu cầu.</p>
+            <p style="color: #666; margin-top: 10px;">Đơn hàng #${displayOrderCode} đã được hủy theo yêu cầu.</p>
           </div>
 
           <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
@@ -143,8 +147,9 @@ export async function buildOrderCanceledMail(order) {
 
 // ===================== 3. ORDER FAILED =====================
 export function buildOrderFailedMail(order) {
+  const displayOrderCode = order.payosOrderId || String(order._id || "").slice(-6).toUpperCase();
   return {
-    subject: `Thanh toán thất bại - Đơn hàng #${order.payosOrderId}`,
+    subject: `Thanh toán thất bại - Đơn hàng #${displayOrderCode}`,
     html: `
       <div style="background-color: #f9f9f9; padding: 40px 0; width: 100%;">
         <div style="${containerStyle}; border-top: 4px solid #d32f2f;">
@@ -152,7 +157,7 @@ export function buildOrderFailedMail(order) {
             <div style="font-size: 40px; margin-bottom: 10px;">❌</div>
             <h1 style="color: #d32f2f; margin: 0; font-size: 22px;">Thanh toán chưa thành công</h1>
             <p style="color: #555; margin: 20px 0;">
-              Giao dịch cho đơn hàng <strong>#${order.payosOrderId}</strong> không thể thực hiện được lúc này.
+              Giao dịch cho đơn hàng <strong>#${displayOrderCode}</strong> không thể thực hiện được lúc này.
             </p>
             
             <a href="${process.env.FRONTEND_URL}" style="${btnStyle('#d32f2f')}">Thử thanh toán lại</a>

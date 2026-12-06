@@ -5,6 +5,8 @@ import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 interface OrderStatusChartProps {
   completedOrders: number;
   pendingOrders: number;
+  processingOrders?: number;
+  deliveryOrders?: number;
   cancelledOrders: number;
   totalOrders: number;
   loading: boolean;
@@ -12,18 +14,27 @@ interface OrderStatusChartProps {
 
 const SLICES = [
   { key: "completedOrders", name: "Hoàn thành", color: "#10b981", bg: "bg-emerald-50", border: "border-emerald-100", text: "text-emerald-600" },
-  { key: "pendingOrders", name: "Chờ xử lý", color: "#f59e0b", bg: "bg-amber-50", border: "border-amber-100", text: "text-amber-600" },
+  { key: "inProgressOrders", name: "Đang xử lý / Đang giao", color: "#3b82f6", bg: "bg-blue-50", border: "border-blue-100", text: "text-blue-600" },
+  { key: "pendingOrders", name: "Chờ xác nhận", color: "#f59e0b", bg: "bg-amber-50", border: "border-amber-100", text: "text-amber-600" },
   { key: "cancelledOrders", name: "Đã hủy", color: "#9ca3af", bg: "bg-gray-50", border: "border-gray-200", text: "text-gray-600" },
 ];
 
 export default function OrderStatusChart({
   completedOrders,
   pendingOrders,
+  processingOrders = 0,
+  deliveryOrders = 0,
   cancelledOrders,
   totalOrders,
   loading,
 }: OrderStatusChartProps) {
-  const counts: Record<string, number> = { completedOrders, pendingOrders, cancelledOrders };
+  const inProgressOrders = (processingOrders || 0) + (deliveryOrders || 0);
+  const counts: Record<string, number> = {
+    completedOrders,
+    inProgressOrders,
+    pendingOrders,
+    cancelledOrders,
+  };
 
   const pieData = SLICES
     .map((s) => ({ name: s.name, value: counts[s.key], color: s.color }))
