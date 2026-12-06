@@ -12,6 +12,7 @@ Tài liệu này tổng hợp **cách truy cập hệ thống**, **hướng dẫ
 | 🧪 **[03. Bảng 27 UAT Test Cases & Nhật ký Lỗi](./ba-portfolio/03_UAT_TEST_CASES.md)** | 27 kịch bản kiểm thử UAT kèm 23 ảnh minh chứng thực tế và 10 lỗi nghiệm thu đã khắc phục |
 | 🎨 **[04. Đặc tả Giao diện & Chú thích Nghiệp vụ](./ba-portfolio/04_WIREFRAME_SPEC.md)** | Bố cục và ghi chú nghiệp vụ (Annotations) cho 4 màn hình trọng tâm |
 | 🔌 **[05. Đặc tả & Kiểm thử RESTful API (Postman)](../API_TEST_DOCUMENTATION.md)** | Tài liệu 15 phân hệ API (`/api/v1/*`), kịch bản kiểm thử tích hợp E2E & file [Postman Collection](../BookStore_API.postman_collection.json) |
+| 📋 **[06. Bảng Quản lý Backlog & UAT (Trello Kanban)](https://trello.com/b/y9Xlx3L0/super-book-ba-backlog-uat-tracking)** | Theo dõi User Stories (`US-01` → `US-10`), tiến độ kiểm thử UAT và vòng đời xử lý lỗi (`Defect Log`) |
 
 ---
 
