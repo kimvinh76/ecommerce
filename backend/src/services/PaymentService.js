@@ -360,6 +360,23 @@ export async function createPaymentService(orderId, customerId, reqLike = {}) {
     .trim()
     .toLowerCase();
 
+  const requestedMethod = String(
+    reqLike?.body?.paymentMethod || reqLike?.query?.paymentMethod || "",
+  )
+    .trim()
+    .toUpperCase();
+
+  // Cho phép đổi phương thức thanh toán online khi đơn chưa thanh toán
+  if (
+    ["PAYOS", "MOMO", "VNPAY"].includes(requestedMethod) &&
+    requestedMethod !== order.paymentMethod
+  ) {
+    order.paymentMethod = requestedMethod;
+    order.paymentLink = undefined;
+    order.paymentLinkId = undefined;
+    await order.save();
+  }
+
   // Nếu người dùng chủ động xác nhận chuyển từ MoMo sang Chuyển khoản VietQR
   if (order.paymentMethod === "MOMO" && requestedFallback === "vietqr") {
     order.paymentMethod = "PAYOS";

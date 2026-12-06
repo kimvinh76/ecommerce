@@ -30,13 +30,14 @@ export interface CreatePaymentResponse {
 
 export async function createPayment(
   id: string,
-  options?: { fallback?: "vietqr" },
+  options?: { fallback?: "vietqr"; paymentMethod?: "PAYOS" | "VNPAY" | "MOMO" },
 ): Promise<CreatePaymentResponse> {
   try {
-    const res = await api.post(
-      `/payment/create/${id}`,
-      options?.fallback ? { fallback: options.fallback } : {},
-    );
+    const payload: Record<string, string> = {};
+    if (options?.fallback) payload.fallback = options.fallback;
+    if (options?.paymentMethod) payload.paymentMethod = options.paymentMethod;
+
+    const res = await api.post(`/payment/create/${id}`, payload);
     // Normalize response shape to a consistent union
     const data = res.data;
     if (data && typeof data.ok === "boolean") {

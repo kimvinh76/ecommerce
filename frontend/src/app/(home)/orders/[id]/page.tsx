@@ -183,6 +183,9 @@ export default function OrderOrderDetailPage() {
 
   const fetchCart = useCartStore((state) => state.fetchCart);
   const [isPaying, setIsPaying] = useState(false);
+  const [selectedOnlineMethod, setSelectedOnlineMethod] = useState<
+    "PAYOS" | "VNPAY" | "MOMO" | ""
+  >("");
 
   // useSWR tự động fetch dữ liệu chi tiết đơn hàng thông qua id.
   // Đồng thời quản lý state loading, error và dữ liệu (order) trả về.
@@ -201,13 +204,19 @@ export default function OrderOrderDetailPage() {
     }
   );
 
-  // Hàm xử lý thanh toán lại (nếu đơn hàng bị thanh toán lỗi, hoặc chưa thanh toán mà chọn MoMo/PayOS)
+  // Hàm xử lý thanh toán lại (cho phép chọn lại phương thức thanh toán online khác)
   const handleRepayment = async () => {
     if (!order) return;
+    const targetMethod = (selectedOnlineMethod || order.paymentMethod) as
+      | "PAYOS"
+      | "VNPAY"
+      | "MOMO";
     try {
       setIsPaying(true);
-      if (order.paymentMethod === "MOMO") {
-        const paymentRes = await createPayment(order._id);
+      if (targetMethod === "MOMO") {
+        const paymentRes = await createPayment(order._id, {
+          paymentMethod: "MOMO",
+        });
         if (!paymentRes?.ok) {
           if (
             paymentRes?.code === "MOMO_UNAVAILABLE" ||
@@ -263,8 +272,10 @@ export default function OrderOrderDetailPage() {
         window.location.href = paymentUrl;
         return;
       }
-      if (order.paymentMethod === "VNPAY") {
-        const paymentRes = await createPayment(order._id);
+      if (targetMethod === "VNPAY") {
+        const paymentRes = await createPayment(order._id, {
+          paymentMethod: "VNPAY",
+        });
         if (!paymentRes?.ok || !paymentRes?.payment?.paymentUrl) {
           toast.error(
             paymentRes?.message || "Không thể tạo liên kết thanh toán VNPay",
@@ -273,6 +284,17 @@ export default function OrderOrderDetailPage() {
         }
         window.location.href = paymentRes.payment.paymentUrl;
         return;
+      }
+      if (targetMethod !== order.paymentMethod) {
+        const switchRes = await createPayment(order._id, {
+          paymentMethod: "PAYOS",
+        });
+        if (!switchRes?.ok) {
+          toast.error(
+            switchRes?.message || "Không thể chuyển sang thanh toán VietQR",
+          );
+          return;
+        }
       }
       router.push(`/payment/transfer/${order._id}`);
     } catch (error) {
@@ -607,11 +629,36 @@ export default function OrderOrderDetailPage() {
                     )}
                   </div>
 
-                  {/* Nếu chưa thanh toán và không phải COD -> Hiện nút thanh toán */}
+                  {/* Nếu chưa thanh toán và không phải COD -> Cho phép chọn lại phương thức & thanh toán */}
                   {["unpaid", "failed"].includes(order.paymentStatus) &&
                     ["PAYOS", "MOMO", "VNPAY"].includes(order.paymentMethod) &&
                     order.purchaseStatus !== "canceled" && (
-                      <div className="pt-2">
+                      <div className="pt-2 space-y-2.5">
+                        <div className="space-y-1">
+                          <label
+                            htmlFor="repayment-method"
+                            className="text-xs font-medium text-gray-600 block"
+                          >
+                            Chọn phương thức thanh toán:
+                          </label>
+                          <select
+                            id="repayment-method"
+                            value={selectedOnlineMethod || order.paymentMethod}
+                            onChange={(e) =>
+                              setSelectedOnlineMethod(
+                                e.target.value as "PAYOS" | "VNPAY" | "MOMO",
+                              )
+                            }
+                            disabled={isPaying}
+                            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                          >
+                            <option value="PAYOS">
+                              Chuyển khoản ngân hàng (VietQR)
+                            </option>
+                            <option value="VNPAY">Cổng thanh toán VNPay</option>
+                            <option value="MOMO">Ví điện tử MoMo</option>
+                          </select>
+                        </div>
                         <Button
                           className="w-full bg-blue-600 hover:bg-blue-700"
                           onClick={handleRepayment}
@@ -626,7 +673,7 @@ export default function OrderOrderDetailPage() {
                             ? "Thanh toán lại"
                             : "Thanh toán ngay"}
                         </Button>
-                        <p className="text-xs text-center text-gray-500 mt-2">
+                        <p className="text-xs text-center text-gray-500">
                           Thanh toán để hoàn tất đơn hàng
                         </p>
                       </div>
