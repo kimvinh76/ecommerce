@@ -1,759 +1,299 @@
-# API Test Documentation - Book Store
+# 🔌 Tài liệu Kiểm thử API — Super Book (API Test Documentation)
 
-**Base URL:** `http://localhost:8080/api/v1`
+> **Phiên bản API:** `v1`  
+> **Base URL (Local):** `http://localhost:8081/api/v1`  
+> **Base URL (Live Render):** `https://ecommerce-mt45.onrender.com/api/v1`  
+> **Postman Collection đi kèm:** [BookStore_API.postman_collection.json](./BookStore_API.postman_collection.json)  
+> ⬅️ Quay lại [README chính](./README.md) | 📊 [Hồ sơ BA](./docs/README_BA.md) | 🛠️ [Hồ sơ IT Support](./docs/README_IT_SUPPORT.md)
 
-**Note:** PayOS payment endpoints are currently disabled. Regular testing should use COD (Cash on Delivery) payment method.
-
----
-
-## Table of Contents
-1. [Authentication](#authentication)
-2. [Books](#books)
-3. [Categories](#categories)
-4. [Cart](#cart)
-5. [Orders](#orders)
-6. [Users](#users)
-7. [Addresses](#addresses)
-8. [Authors](#authors)
-9. [Publishers](#publishers)
-10. [Suppliers & Supply Receipts](#suppliers--supply-receipts)
-11. [Statistics](#statistics)
+Tài liệu này mô tả đầy đủ **15 phân hệ RESTful API** thực tế của hệ thống **Super Book**, phục vụ kiểm thử tích hợp (API Testing / Postman) và đối chiếu đặc tả nghiệp vụ.
 
 ---
 
-## Authentication
-
-### 1. Register New User
-**POST** `/auth/register`
-```json
-{
-  "email": "user@example.com",
-  "password": "password123",
-  "fullName": "John Doe",
-  "username": "johndoe",
-  "phone": "0123456789"
-}
-```
-**Response (201):**
-```json
-{
-  "_id": "user_id",
-  "email": "user@example.com",
-  "username": "johndoe",
-  "fullName": "John Doe",
-  "phone": "0123456789",
-  "role": "admin",
-  "isVerified": false
-}
-```
-
-### 2. Login
-**POST** `/auth/login`
-```json
-{
-  "email": "user@example.com",
-  "password": "password123"
-}
-```
-**Response (200):**
-```json
-{
-  "ok": true,
-  "message": "Đăng nhập thành công",
-  "accessToken": "jwt_token_here",
-  "user": {
-    "_id": "user_id",
-    "email": "user@example.com",
-    "username": "johndoe",
-    "fullName": "John Doe",
-    "role": "user",
-    "avatar": "url"
-  }
-}
-```
-
-### 3. Get Profile
-**GET** `/auth/profile`
-- **Auth Required:** Yes (Bearer Token)
-
-**Response (200):**
-```json
-{
-  "_id": "user_id",
-  "email": "user@example.com",
-  "username": "johndoe",
-  "fullName": "John Doe",
-  "phone": "0123456789",
-  "avatar": "https://...",
-  "role": "user",
-  "isVerified": true,
-  "createdAt": "2024-01-01T00:00:00Z"
-}
-```
-
-### 4. Google OAuth
-**POST** `/auth/google`
-```json
-{
-  "code": "google_auth_code"
-}
-```
-
-### 5. Forgot Password
-**POST** `/auth/forgot-password`
-```json
-{
-  "email": "user@example.com"
-}
-```
-
-### 6. Change Password
-**POST** `/auth/change-password`
-- **Auth Required:** Yes
-```json
-{
-  "oldPassword": "password123",
-  "newPassword": "newpassword456"
-}
-```
-
-### 7. Update Profile
-**PUT** `/auth/profile`
-- **Auth Required:** Yes
-```json
-{
-  "fullName": "Jane Doe",
-  "phone": "0987654321",
-  "avatar": "image_file"
-}
-```
+## 📑 Mục lục
+1. [Quy ước Header & Phân quyền](#1-quy-ước-header--phân-quyền)
+2. [Auth — Xác thực & Hồ sơ (`/auth`)](#2-auth--xác-thực--hồ-sơ-auth)
+3. [Books — Quản lý & Tra cứu Sách (`/books`)](#3-books--quản-lý--tra-cứu-sách-books)
+4. [Categories, Authors & Publishers (`/categories`, `/authors`, `/publishers`)](#4-categories-authors--publishers)
+5. [Cart — Giỏ hàng Guest & Member (`/cart`)](#5-cart--giỏ-hàng-guest--member-cart)
+6. [Addresses — Địa chỉ Giao hàng (`/address`)](#6-addresses--địa-chỉ-giao-hàng-address)
+7. [Orders — Đơn hàng & Tồn kho (`/orders`)](#7-orders--đơn-hàng--tồn-kho-orders)
+8. [Payment — Thanh toán Đa cổng (`/payment`)](#8-payment--thanh-toán-đa-cổng-payment)
+9. [Events — Sự kiện Khuyến mại (`/events`)](#9-events--sự-kiện-khuyến-mại-events)
+10. [Coupons — Mã giảm giá (`/coupons`)](#10-coupons--mã-giảm-giá-coupons)
+11. [Reviews — Đánh giá & Kiểm duyệt (`/reviews`)](#11-reviews--đánh-giá--kiểm-duyệt-reviews)
+12. [Suppliers & Supply Receipts — Nhà cung cấp & Phiếu nhập (`/suppliers`, `/supply-receipts`)](#12-suppliers--supply-receipts--nhà-cung-cấp--phiếu-nhập)
+13. [Users — Quản lý Người dùng (`/users`)](#13-users--quản-lý-người-dùng-users)
+14. [Statistics — Báo cáo Thống kê Admin (`/statistics`)](#14-statistics--báo-cáo-thống-kê-admin-statistics)
+15. [Kịch bản Kiểm thử API theo Luồng (End-to-End API Scenarios)](#15-kịch-bản-kiểm-thử-api-theo-luồng-end-to-end-api-scenarios)
 
 ---
 
-## Books
-
-### 1. Get All Books (with Pagination & Filter)
-**GET** `/books?page=1&limit=10&search=java&category=programming&sortBy=price&sortOrder=asc`
-
-**Query Parameters:**
-- `page` - Page number (default: 1)
-- `limit` - Items per page (default: 10)
-- `search` - Search by book name
-- `category` - Filter by category
-- `sortBy` - Sort field (price, createdAt, name)
-- `sortOrder` - asc or desc
-
-**Response (200):**
-```json
-{
-  "totalBooks": 50,
-  "totalPages": 5,
-  "currentPage": 1,
-  "books": [
-    {
-      "_id": "book_id",
-      "name": "Java Programming",
-      "description": "Learn Java",
-      "price": 299000,
-      "quantity": 100,
-      "imageUrl": ["https://...jpg"],
-      "category": "category_id",
-      "authors": ["author_id"],
-      "publisher": "publisher_id",
-      "rating": 4.5,
-      "reviews": 10,
-      "slug": "java-programming"
-    }
-  ]
-}
-```
-
-### 2. Get Book by ID
-**GET** `/books/:id`
-
-**Response (200):**
-```json
-{
-  "_id": "book_id",
-  "name": "Java Programming",
-  "description": "Learn Java",
-  "price": 299000,
-  "quantity": 100,
-  "imageUrl": ["https://...jpg"],
-  "category": {
-    "_id": "cat_id",
-    "name": "Programming"
-  },
-  "authors": [
-    {
-      "_id": "author_id",
-      "name": "James Gosling"
-    }
-  ],
-  "publisher": {
-    "_id": "pub_id",
-    "name": "Oracle"
-  },
-  "rating": 4.5,
-  "createdAt": "2024-01-01T00:00:00Z"
-}
-```
-
-### 3. Get Best Selling Books (Top 10)
-**GET** `/orders/best-selling`
-
-### 4. Get Newest Books (Top 10)
-**GET** `/orders/newest`
-
-### 5. Create Book (Admin Only)
-**POST** `/books`
-- **Auth Required:** Yes (Admin)
-```json
-{
-  "name": "New Book",
-  "description": "Book description",
-  "price": 250000,
-  "quantity": 50,
-  "category": "category_id",
-  "authors": ["author_id1", "author_id2"],
-  "publisher": "publisher_id",
-  "imageUrl": ["image_file_1", "image_file_2"]
-}
-```
-
-### 6. Update Book (Admin Only)
-**PUT** `/books/:id`
-- **Auth Required:** Yes (Admin)
-
-### 7. Delete Book (Admin Only)
-**DELETE** `/books/:id`
-- **Auth Required:** Yes (Admin)
-
----
-
-## Categories
-
-### 1. Get All Categories
-**GET** `/categories`
-
-**Response (200):**
-```json
-[
-  {
-    "_id": "cat_id",
-    "name": "Programming",
-    "description": "Programming books",
-    "slug": "programming",
-    "imageUrl": "https://..."
-  }
-]
-```
-
-### 2. Get Category by Slug
-**GET** `/categories/:slug`
-
-### 3. Get Category by ID (Protected)
-**GET** `/categories/:id`
-- **Auth Required:** Yes
-
-### 4. Create Category (Admin Only)
-**POST** `/categories`
-- **Auth Required:** Yes (Admin)
-```json
-{
-  "name": "Science",
-  "description": "Science books",
-  "imageUrl": "image_file"
-}
-```
-
-### 5. Update Category (Admin Only)
-**PUT** `/categories/:id`
-- **Auth Required:** Yes (Admin)
-
-### 6. Delete Category (Admin Only)
-**DELETE** `/categories/:id`
-- **Auth Required:** Yes (Admin)
-
----
-
-## Cart
-
-### 1. Get User Cart
-**GET** `/cart`
-- **Auth Required:** Yes
-
-**Response (200):**
-```json
-{
-  "_id": "cart_id",
-  "userId": "user_id",
-  "items": [
-    {
-      "bookId": "book_id",
-      "quantity": 2,
-      "price": 299000,
-      "book": {
-        "_id": "book_id",
-        "name": "Java Programming",
-        "price": 299000,
-        "imageUrl": ["https://..."]
-      }
-    }
-  ],
-  "totalPrice": 598000,
-  "totalItems": 2
-}
-```
-
-### 2. Add to Cart
-**POST** `/cart/add`
-- **Auth Required:** Yes
-```json
-{
-  "bookId": "book_id",
-  "quantity": 2
-}
-```
-
-### 3. Update Cart Item
-**PUT** `/cart/update/:bookId`
-- **Auth Required:** Yes
-```json
-{
-  "quantity": 5
-}
-```
-
-### 4. Remove from Cart
-**DELETE** `/cart/remove/:bookId`
-- **Auth Required:** Yes
-
-### 5. Clear Cart
-**DELETE** `/cart/clear`
-- **Auth Required:** Yes
-
----
-
-## Orders
-
-### 1. Get All Orders (User)
-**GET** `/orders?page=1&limit=10`
-- **Auth Required:** Yes
-
-**Response (200):**
-```json
-{
-  "totalOrders": 5,
-  "totalPages": 1,
-  "currentPage": 1,
-  "orders": [
-    {
-      "_id": "order_id",
-      "customerId": "user_id",
-      "orderCode": "ORD-001",
-      "totalAmount": 598000,
-      "paymentMethod": "COD",
-      "paymentStatus": "pending",
-      "purchaseStatus": "pending",
-      "shippingAddress": "Address object",
-      "orderDetails": [
-        {
-          "bookId": "book_id",
-          "quantity": 2,
-          "price": 299000
-        }
-      ],
-      "createdAt": "2024-01-01T00:00:00Z"
-    }
-  ]
-}
-```
-
-### 2. Get Order by ID
-**GET** `/orders/:id`
-- **Auth Required:** Yes
-
-### 3. Create Order
-**POST** `/orders/create`
-- **Auth Required:** Yes
-```json
-{
-  "shippingAddressId": "address_id",
-  "paymentMethod": "COD"
-}
-```
-**Note:** Payment method can be "COD" or "CARD". PayOS is currently disabled.
-
-### 4. Cancel Order
-**PUT** `/orders/cancel/:id`
-- **Auth Required:** Yes
-
-### 5. Get Order Statistics (Admin)
-**GET** `/statistics/orders`
-- **Auth Required:** Yes (Admin)
-
----
-
-## Users
-
-### 1. Get All Users (Admin Only)
-**GET** `/users?page=1&limit=10`
-- **Auth Required:** Yes (Admin)
-
-### 2. Get User by ID
-**GET** `/users/:id`
-- **Auth Required:** Yes
-
-### 3. Update User (Admin Only)
-**PUT** `/users/:id`
-- **Auth Required:** Yes (Admin)
-```json
-{
-  "fullName": "New Name",
-  "phone": "0123456789",
-  "role": "user"
-}
-```
-
-### 4. Delete User (Admin Only)
-**DELETE** `/users/:id`
-- **Auth Required:** Yes (Admin)
-
-### 5. Ban/Unban User (Admin Only)
-**PUT** `/users/:id/ban`
-- **Auth Required:** Yes (Admin)
-
----
-
-## Addresses
-
-### 1. Get All Provinces
-**GET** `/address/provinces`
-
-**Response (200):**
-```json
-{
-  "data": [
-    {
-      "id": "01",
-      "name": "Hà Nội"
-    }
-  ]
-}
-```
-
-### 2. Get Districts by Province ID
-**GET** `/address/districts/:provinceId`
-
-### 3. Get User Addresses
-**GET** `/address`
-- **Auth Required:** Yes
-
-**Response (200):**
-```json
-[
-  {
-    "_id": "address_id",
-    "userId": "user_id",
-    "fullName": "John Doe",
-    "phone": "0123456789",
-    "province": "Hà Nội",
-    "district": "Ba Đình",
-    "ward": "Phúc Tân",
-    "address": "123 Street",
-    "isDefault": true,
-    "createdAt": "2024-01-01T00:00:00Z"
-  }
-]
-```
-
-### 4. Create Address
-**POST** `/address`
-- **Auth Required:** Yes
-```json
-{
-  "fullName": "John Doe",
-  "phone": "0123456789",
-  "province": "Hà Nội",
-  "district": "Ba Đình",
-  "ward": "Phúc Tân",
-  "address": "123 Street",
-  "isDefault": false
-}
-```
-
-### 5. Update Address
-**PUT** `/address/:id`
-- **Auth Required:** Yes
-
-### 6. Delete Address
-**DELETE** `/address/:id`
-- **Auth Required:** Yes
-
----
-
-## Authors
-
-### 1. Get All Authors
-**GET** `/authors?page=1&limit=10`
-
-### 2. Get Author by ID
-**GET** `/authors/:id`
-
-### 3. Create Author (Admin Only)
-**POST** `/authors`
-- **Auth Required:** Yes (Admin)
-```json
-{
-  "name": "James Gosling",
-  "description": "Creator of Java",
-  "imageUrl": "image_file"
-}
-```
-
-### 4. Update Author (Admin Only)
-**PUT** `/authors/:id`
-- **Auth Required:** Yes (Admin)
-
-### 5. Delete Author (Admin Only)
-**DELETE** `/authors/:id`
-- **Auth Required:** Yes (Admin)
-
----
-
-## Publishers
-
-### 1. Get All Publishers
-**GET** `/publishers?page=1&limit=10`
-
-### 2. Get Publisher by ID
-**GET** `/publishers/:id`
-
-### 3. Create Publisher (Admin Only)
-**POST** `/publishers`
-- **Auth Required:** Yes (Admin)
-```json
-{
-  "name": "Oracle",
-  "description": "Software company",
-  "imageUrl": "image_file"
-}
-```
-
-### 4. Update Publisher (Admin Only)
-**PUT** `/publishers/:id`
-- **Auth Required:** Yes (Admin)
-
-### 5. Delete Publisher (Admin Only)
-**DELETE** `/publishers/:id`
-- **Auth Required:** Yes (Admin)
-
----
-
-## Suppliers & Supply Receipts
-
-### 1. Get All Suppliers
-**GET** `/suppliers?page=1&limit=10`
-- **Auth Required:** Yes (Admin)
-
-### 2. Create Supply Receipt (Admin Only)
-**POST** `/supply-receipts`
-- **Auth Required:** Yes (Admin)
-```json
-{
-  "supplierId": "supplier_id",
-  "receiptDate": "2024-01-15",
-  "description": "Book supply",
-  "supplyDetails": [
-    {
-      "bookId": "book_id",
-      "quantity": 10,
-      "unitPrice": 200000
-    }
-  ]
-}
-```
-
-### 3. Get All Supply Receipts (Admin)
-**GET** `/supply-receipts?page=1&limit=10`
-- **Auth Required:** Yes (Admin)
-
----
-
-## Statistics
-
-### 1. Get Revenue Statistics (Admin)
-**GET** `/statistics?startDate=2024-01-01&endDate=2024-12-31`
-- **Auth Required:** Yes (Admin)
-
-**Query Parameters:**
-- `startDate` - Start date (YYYY-MM-DD)
-- `endDate` - End date (YYYY-MM-DD)
-
-**Response (200):**
-```json
-{
-  "totalRevenue": 5000000,
-  "totalOrders": 100,
-  "totalCustomers": 50,
-  "topBooks": [
-    {
-      "book": "book_id",
-      "name": "Java Programming",
-      "totalSold": 25,
-      "revenue": 7475000
-    }
-  ]
-}
-```
-
----
-
-## Test Scenarios
-
-### Scenario 1: Browse Books Without Login
-1. GET `/books` - Get all books
-2. GET `/books/category/programming` - Get books by category
-3. GET `/books/:id` - View book details
-
-### Scenario 2: User Registration and Login
-1. POST `/auth/register` - Create new account
-2. POST `/auth/login` - Login
-3. GET `/auth/profile` - View profile
-4. PUT `/auth/profile` - Update profile
-
-### Scenario 3: Shopping Flow
-1. GET `/categories` - Browse categories
-2. GET `/books` - Search and filter books
-3. GET `/books/:id` - View book details
-4. POST `/cart/add` - Add to cart
-5. GET `/cart` - View cart
-6. POST `/address` - Add shipping address
-7. POST `/orders/create` - Create order (COD payment)
-8. GET `/orders` - View my orders
-
-### Scenario 4: Admin Operations
-1. Login as admin
-2. POST `/books` - Create new book
-3. POST `/categories` - Create category
-4. PUT `/books/:id` - Update book
-5. DELETE `/books/:id` - Delete book
-6. GET `/statistics` - View statistics
-
-### Scenario 5: Order Management
-1. POST `/orders/create` - Create order
-2. GET `/orders/:id` - View order details
-3. PUT `/orders/cancel/:id` - Cancel order
-
----
-
-## Common Headers
-
-### All Authenticated Requests
-```
-Authorization: Bearer {accessToken}
+## 1. Quy ước Header & Phân quyền
+
+### Header cho API yêu cầu đăng nhập (`auth`)
+```http
+Authorization: Bearer <accessToken>
 Content-Type: application/json
 ```
 
-### File Upload Requests
-```
+### Header cho API upload ảnh (`multipart/form-data`)
+```http
+Authorization: Bearer <accessToken>
 Content-Type: multipart/form-data
-Authorization: Bearer {accessToken}
 ```
+
+### Mã phản hồi HTTP tiêu chuẩn
+| HTTP Code | Ý nghĩa | Tình huống điển hình |
+|---|---|---|
+| `200` / `201` | Thành công | Truy vấn / khởi tạo bản ghi hợp lệ |
+| `400` | Bad Request | Sai dữ liệu đầu vào, đặt vượt tồn kho, mã giảm giá hết hạn / chưa đủ giá trị tối thiểu, chuyển trạng thái đơn sai quy tắc |
+| `401` | Unauthorized | Thiếu hoặc hết hạn JWT `accessToken` |
+| `403` | Forbidden | Tài khoản `user` gọi API yêu cầu quyền `admin` |
+| `404` | Not Found | Không tìm thấy ID đơn hàng / sách / phiếu nhập |
+| `502` | Bad Gateway | Cổng thanh toán bên thứ ba tạm bảo trì (ví dụ `MOMO_UNAVAILABLE`, kèm cờ `fallbackAvailable: true`) |
 
 ---
 
-## Error Responses
+## 2. Auth — Xác thực & Hồ sơ (`/auth`)
 
-### 400 Bad Request
+| Method | Endpoint | Quyền | Mô tả |
+|---|---|---|---|
+| `POST` | `/auth/register` | Public | Đăng ký tài khoản khách hàng mới |
+| `POST` | `/auth/login` | Public | Đăng nhập bằng Email & Mật khẩu (trả về `accessToken`) |
+| `POST` | `/auth/google` | Public | Đăng nhập qua Google OAuth |
+| `GET` | `/auth/verify-email?token=...` | Public | Xác thực tài khoản qua link email |
+| `POST` | `/auth/resend-verification` | Public | Gửi lại email xác thực |
+| `POST` | `/auth/forgot-password` | Public | Yêu cầu đặt lại mật khẩu qua email |
+| `POST` | `/auth/reset-password` | Public | Đặt mật khẩu mới bằng token |
+| `GET` | `/auth/profile` | User/Admin | Lấy thông tin hồ sơ người dùng hiện tại |
+| `PUT` | `/auth/profile` | User/Admin | Cập nhật họ tên, số điện thoại |
+| `POST` | `/auth/change-password` | User/Admin | Đổi mật khẩu (`oldPassword`, `newPassword`) |
+
+**Mẫu `POST /auth/login`:**
 ```json
 {
-  "message": "Invalid request data"
-}
-```
-
-### 401 Unauthorized
-```json
-{
-  "message": "Token required or invalid"
-}
-```
-
-### 403 Forbidden
-```json
-{
-  "message": "Access denied. Admin role required"
-}
-```
-
-### 404 Not Found
-```json
-{
-  "message": "Resource not found"
-}
-```
-
-### 500 Internal Server Error
-```json
-{
-  "message": "Internal server error"
+  "email": "admin@bookstore.com",
+  "password": "your_password"
 }
 ```
 
 ---
 
-## Testing Tools
+## 3. Books — Quản lý & Tra cứu Sách (`/books`)
 
-### Using cURL
-```bash
-# Register
-curl -X POST http://localhost:8080/api/v1/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"email":"test@test.com","password":"123456","fullName":"Test User","username":"testuser","phone":"0123456789"}'
-
-# Login
-curl -X POST http://localhost:8080/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"test@test.com","password":"123456"}'
-
-# Get books with token
-curl -X GET http://localhost:8080/api/v1/books \
-  -H "Authorization: Bearer {token}"
-```
-
-### Using Postman
-1. Import the collection
-2. Set `base_url` to `http://localhost:8080/api/v1`
-3. Use environment variables for `token` and `userId`
-4. Follow test scenarios above
-
-### Using REST Client (VS Code)
-Create a `requests.http` file in your project and use the REST Client extension
+| Method | Endpoint | Quyền | Mô tả |
+|---|---|---|---|
+| `GET` | `/books` | Public | Danh sách sách (lọc `page`, `limit`, `search`, `category`, `minPrice`, `maxPrice`, `sortBy`, `sortOrder`) — tự động gắn sự kiện khuyến mại tốt nhất đang `active` |
+| `GET` | `/books/max-price` | Public | Lấy mức giá sách cao nhất phục vụ bộ lọc khoảng giá |
+| `GET` | `/books/:id` | Public | Chi tiết sách theo ID (kèm thông tin danh mục, tác giả, NXB & khuyến mại đang áp dụng) |
+| `POST` | `/books` | Admin | Thêm sách mới (`multipart/form-data`, trường file `images` tối đa 10 ảnh lên Cloudinary) |
+| `PUT` | `/books/:id` | Admin | Cập nhật thông tin sách & ảnh |
+| `DELETE` | `/books/:id` | Admin | Xóa mềm sách (`isDeleted = true`) |
 
 ---
 
-## Notes
+## 4. Categories, Authors & Publishers
 
-- **PayOS Payment:** Currently disabled. Use COD payment method for testing orders.
-- **Image Uploads:** Maximum 10 images per book
-- **Authentication:** JWT tokens expire in 1 day
-- **Pagination:** Default limit is 10 items per page
-- **Rate Limiting:** No rate limiting implemented yet
-- **CORS:** Configured for localhost only
+### Categories (`/categories`)
+- `GET /categories` (Public) — Lấy danh sách danh mục
+- `GET /categories/:value` (Public) — Chi tiết danh mục theo `slug` hoặc `id`
+- `POST /categories`, `PUT /categories/:id`, `DELETE /categories/:id` (Admin)
 
----
+### Authors (`/authors`) — Yêu cầu quyền `Admin`
+- `GET /authors`, `GET /authors/:id`, `POST /authors`, `PUT /authors/:id`, `DELETE /authors/:id`
 
-## Admin Login Credentials
-
-Default admin account (if seeded):
-```
-Email: admin@bookstore.com
-Password: admin36
-Username: admin
-```
+### Publishers (`/publishers`)
+- `GET /publishers` (Public) — Lấy danh sách Nhà xuất bản
+- `GET /publishers/:id`, `POST /publishers`, `PUT /publishers/:id`, `DELETE /publishers/:id` (Admin)
 
 ---
 
-**Last Updated:** March 28, 2026
-**API Version:** v1
+## 5. Cart — Giỏ hàng Guest & Member (`/cart`)
+
+Hỗ trợ cả khách vãng lai (`optionalAuth`) và thành viên đăng nhập; tự động lọc bỏ sách đã bị xóa mềm (`isDeleted`).
+
+| Method | Endpoint | Quyền | Mô tả |
+|---|---|---|---|
+| `GET` | `/cart` | Guest/User | Lấy giỏ hàng hiện tại (tự tính lại giá khuyến mại hiện hành) |
+| `POST` | `/cart` | Guest/User | Thêm sách vào giỏ (`{ "bookId": "...", "quantity": 1 }`) |
+| `PUT` | `/cart/:id` | Guest/User | Cập nhật số lượng theo `cartDetailId` (`{ "quantity": 3 }`) |
+| `DELETE` | `/cart/:id` | Guest/User | Xóa 1 dòng sản phẩm khỏi giỏ theo `cartDetailId` |
+| `DELETE` | `/cart` | Guest/User | Làm trống toàn bộ giỏ hàng |
+| `POST` | `/cart/merge` | User | Gộp giỏ hàng tạm của khách vãng lai vào giỏ tài khoản ngay sau khi đăng nhập |
+
+---
+
+## 6. Addresses — Địa chỉ Giao hàng (`/address`)
+
+| Method | Endpoint | Quyền | Mô tả |
+|---|---|---|---|
+| `GET` | `/address/provinces` | Public | Danh sách Tỉnh/Thành phố |
+| `GET` | `/address/districts/:id` | Public | Danh sách Quận/Huyện/Phường/Xã theo mã Tỉnh |
+| `GET` | `/address` | User | Danh sách sổ địa chỉ của người dùng |
+| `POST` | `/address` | User | Thêm địa chỉ nhận hàng mới |
+| `PUT` | `/address/:id` | User | Cập nhật địa chỉ |
+| `DELETE` | `/address/:id` | User | Xóa địa chỉ |
+
+---
+
+## 7. Orders — Đơn hàng & Tồn kho (`/orders`)
+
+| Method | Endpoint | Quyền | Mô tả |
+|---|---|---|---|
+| `GET` | `/orders/best-selling` | Public | Top 10 sách bán chạy nhất |
+| `GET` | `/orders/newest` | Public | Top 10 sách mới nhất |
+| `POST` | `/orders` | User | Đặt hàng (kiểm tra & trừ tồn kho nguyên tử trong MongoDB Transaction, áp Event + Coupon) |
+| `GET` | `/orders/me` | User | Lịch sử đơn hàng của khách hàng (`?page=1&limit=5&status=...`) |
+| `GET` | `/orders/code?orderCode=...` | User | Tra cứu đơn hàng theo mã giao dịch `payosOrderId` |
+| `GET` | `/orders/:id` | User/Admin | Xem chi tiết đơn hàng kèm danh sách sản phẩm |
+| `GET` | `/orders` | Admin | Danh sách toàn bộ đơn hàng (lọc `status`, `startDate`, `endDate`, `customerName`, `receiverName`, `customerPhone`) |
+| `PUT` | `/orders/:id` | Admin | Cập nhật `purchaseStatus` (`pending` → `processing` → `delivery` → `completed` / `canceled`) & `paymentStatus`; tự hoàn tồn kho nếu chuyển sang `canceled` |
+
+**Mẫu `POST /orders`:**
+```json
+{
+  "receiverName": "Nguyễn Văn A",
+  "receiverPhone": "0901234567",
+  "receiverAddress": "123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh",
+  "paymentMethod": "VNPAY",
+  "couponCode": "SUPER10",
+  "details": [
+    {
+      "bookId": "6a16deb817272ee0e6429896",
+      "quantity": 1,
+      "price": 18900
+    }
+  ]
+}
+```
+> **Giá trị `paymentMethod` hỗ trợ:** `"COD"`, `"PAYOS"` (Chuyển khoản ngân hàng VietQR), `"VNPAY"` (Cổng VNPay Sandbox v2.1.0), `"MOMO"` (Ví điện tử MoMo Sandbox).
+
+---
+
+## 8. Payment — Thanh toán Đa cổng (`/payment`)
+
+| Method | Endpoint | Quyền | Mô tả |
+|---|---|---|---|
+| `POST` | `/payment/create/:id` | User | Tạo liên kết / mã QR thanh toán cho đơn `:id`. Cho phép truyền `{ "paymentMethod": "PAYOS" \| "VNPAY" \| "MOMO" }` khi khách đổi phương thức thanh toán lại hoặc `{ "fallback": "vietqr" }` khi chuyển từ MoMo sang VietQR |
+| `PUT` | `/payment/confirm/:id` | User | Xác nhận đã thanh toán trực tuyến (`paymentStatus = "paid"`, `purchaseStatus = "processing"`) |
+| `PUT` | `/payment/cancel/:id` | User | Đánh dấu phiên thanh toán thất bại/hủy (`paymentStatus = "failed"`, giữ đơn ở `pending` để cho phép thanh toán lại trong 20 phút) |
+| `GET` | `/payment/vnpay-return` | Public (Callback) | Xác thực chữ ký `vnp_SecureHash` (HMAC-SHA512) từ VNPay và redirect về Frontend `/payment/return` hoặc `/payment/cancel` kèm `method=VNPAY&orderId=...` |
+| `GET` | `/payment/vnpay-ipn` | Public (Webhook) | Nhận IPN đối soát từ VNPay Server |
+| `GET` | `/payment/momo-return` | Public (Callback) | Nhận redirect từ MoMo Sandbox và chuyển hướng về Frontend kèm `method=MOMO&orderId=...` |
+| `POST` | `/payment/momo-ipn` | Public (Webhook) | Nhận IPN callback từ MoMo Server |
+
+---
+
+## 9. Events — Sự kiện Khuyến mại (`/events`)
+
+Chuẩn hóa hiệu lực thời gian theo múi giờ Việt Nam (`Asia/Ho_Chi_Minh`, `00:00:00` → `23:59:59.999`). Khi 1 sách thuộc nhiều sự kiện `active` cùng lúc, hệ thống tự động chọn **mức giảm giá cao nhất**.
+
+| Method | Endpoint | Quyền | Mô tả |
+|---|---|---|---|
+| `GET` | `/events/active` | Public | Danh sách các sự kiện đang trong thời gian hiệu lực |
+| `GET` | `/events` | Public/Admin | Danh sách sự kiện (phân trang, lọc trạng thái) |
+| `GET` | `/events/:id` | Public/Admin | Chi tiết sự kiện |
+| `POST` | `/events` | Admin | Tạo sự kiện (`applyType`: `"all"` \| `"products"` \| `"categories"`, kèm `bookIds` / `categoryIds`) |
+| `PUT` | `/events/:id` | Admin | Cập nhật sự kiện |
+| `PUT` | `/events/:id/status` | Admin | Bật/tắt trạng thái sự kiện (`active` / `inactive`) |
+| `DELETE` | `/events/:id` | Admin | Xóa sự kiện |
+
+---
+
+## 10. Coupons — Mã giảm giá (`/coupons`)
+
+| Method | Endpoint | Quyền | Mô tả |
+|---|---|---|---|
+| `POST` | `/coupons/validate` | User | Kiểm tra mã giảm giá tại bước Checkout (`{ "code": "SUPER10", "subtotal": 210000 }`) |
+| `GET` | `/coupons` | Admin | Danh sách mã giảm giá (tìm kiếm, lọc trạng thái) |
+| `GET` | `/coupons/:id` | Admin | Chi tiết mã giảm giá |
+| `POST` | `/coupons` | Admin | Tạo mã giảm giá (`discountType`: `"percent"` \| `"fixed"`, `minOrderValue`, `maxDiscount`, `usageLimit`, `startDate`, `endDate`) |
+| `PUT` | `/coupons/:id` | Admin | Cập nhật mã giảm giá |
+| `DELETE` | `/coupons/:id` | Admin | Xóa mã giảm giá |
+
+---
+
+## 11. Reviews — Đánh giá & Kiểm duyệt (`/reviews`)
+
+| Method | Endpoint | Quyền | Mô tả |
+|---|---|---|---|
+| `GET` | `/reviews/books/:bookId` | Public | Danh sách đánh giá đã duyệt (`approved`) của 1 cuốn sách |
+| `GET` | `/reviews/books/:bookId/stats` | Public | Thống kê trung bình sao và phân bổ 1–5 sao của sách |
+| `GET` | `/reviews/can-review?bookId=...&orderId=...` | User | Kiểm tra điều kiện đánh giá (chỉ hợp lệ khi đơn hàng `completed`) |
+| `POST` | `/reviews/upload-images` | User | Upload tối đa 6 ảnh minh chứng đánh giá lên Cloudinary |
+| `POST` | `/reviews` | User | Gửi đánh giá mới (`rating`, `content`, `images`, `bookId`, `orderId`) |
+| `GET` | `/reviews/me` | User | Lịch sử đánh giá của bản thân |
+| `PUT` | `/reviews/me/:id` | User | Sửa nội dung đánh giá của bản thân |
+| `DELETE` | `/reviews/me/:id` | User | Xóa đánh giá của bản thân |
+| `GET` | `/reviews/admin` | Admin | Danh sách đánh giá toàn hệ thống (lọc `pending` / `approved` / `hidden`) |
+| `GET` | `/reviews/admin/stats` | Admin | Thống kê tổng số đánh giá theo trạng thái duyệt |
+| `GET` | `/reviews/admin/:id` | Admin | Chi tiết đánh giá |
+| `PUT` | `/reviews/admin/:id/status` | Admin | Duyệt hoặc ẩn đánh giá (`{ "status": "approved" \| "hidden", "moderationNote": "..." }`) |
+
+---
+
+## 12. Suppliers & Supply Receipts — Nhà cung cấp & Phiếu nhập
+
+### Suppliers (`/suppliers`) — Quyền `Admin`
+- `GET /suppliers`, `GET /suppliers/:id`, `POST /suppliers`, `PUT /suppliers/:id`, `DELETE /suppliers/:id`
+
+### Supply Receipts (`/supply-receipts`) — Quyền `Admin`
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| `GET` | `/supply-receipts` | Danh sách phiếu nhập (`page`, `limit`, `status`, `search` theo tên NCC hoặc mã ObjectId 24 ký tự) |
+| `GET` | `/supply-receipts/stats` | Thống kê tổng phiếu nhập & tổng chi phí nhập hàng |
+| `GET` | `/supply-receipts/:id` | Chi tiết phiếu nhập kèm danh sách sách nhập |
+| `POST` | `/supply-receipts` | Tạo phiếu nhập mới (`{ "supplierId": "...", "details": [{ "bookId": "...", "quantity": 10, "importPrice": 120000 }] }`) |
+| `PUT` | `/supply-receipts/:id` | Sửa chi tiết phiếu nhập (chỉ cho phép khi phiếu chưa `completed` / `canceled`) |
+| `PATCH` | `/supply-receipts/:id/status` | Chuyển trạng thái phiếu; khi chuyển sang `completed` tự động cộng dồn tồn kho sách |
+
+---
+
+## 13. Users — Quản lý Người dùng (`/users`)
+
+| Method | Endpoint | Quyền | Mô tả |
+|---|---|---|---|
+| `GET` | `/users` | Admin | Danh sách người dùng (tìm kiếm, phân trang) |
+| `GET` | `/users/:id` | User/Admin | Chi tiết người dùng |
+| `POST` | `/users` | Admin | Tạo tài khoản người dùng |
+| `PUT` | `/users/:id` | User/Admin | Cập nhật thông tin người dùng |
+| `PUT` | `/users/:id/lock` | Admin | Khóa tài khoản vi phạm |
+| `PUT` | `/users/:id/unlock` | Admin | Mở khóa tài khoản |
+| `DELETE` | `/users/:id` | Admin | Xóa tài khoản |
+
+---
+
+## 14. Statistics — Báo cáo Thống kê Admin (`/statistics`)
+
+Toàn bộ các endpoint yêu cầu quyền `Admin` và hỗ trợ lọc khoảng ngày `?from=YYYY-MM-DD&to=YYYY-MM-DD` (chuẩn hóa `UTC+7`):
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| `GET` | `/statistics/overview` | Tổng sách, khách hàng, tổng đơn (`completedOrders`, `processingOrders`, `deliveryOrders`, `pendingOrders`, `cancelledOrders`), doanh thu, chi phí nhập & lợi nhuận gộp |
+| `GET` | `/statistics/revenue?period=day\|month\|year` | Biểu đồ doanh thu - chi phí - lợi nhuận theo thời gian |
+| `GET` | `/statistics/profit?period=month` | Thống kê lợi nhuận theo kỳ |
+| `GET` | `/statistics/top-products` | Top 5 đầu sách bán chạy nhất |
+| `GET` | `/statistics/top-categories` | Top thể loại mang lại doanh thu cao nhất |
+| `GET` | `/statistics/payment-methods` | Tỷ trọng giao dịch & giá trị đơn theo tất cả phương thức (`COD`, `PAYOS`, `VNPAY`, `MOMO`, `CARD`) |
+| `GET` | `/statistics/order-status` | Số lượng đơn theo từng trạng thái xử lý |
+| `GET` | `/statistics/orders` | Thống kê số lượng đơn theo thời gian |
+| `GET` | `/statistics/comparison` | Tỷ lệ tăng trưởng doanh thu, đơn hàng, lợi nhuận, khách hàng so với tháng trước |
+
+---
+
+## 15. Kịch bản Kiểm thử API theo Luồng (End-to-End API Scenarios)
+
+### Luồng 1: Đặt hàng Online + Áp Coupon + Đổi sang VNPay thanh toán lại
+1. `POST /auth/login` → Lưu `accessToken` vào biến môi trường `{{token}}`.
+2. `POST /cart` → Thêm sách vào giỏ.
+3. `POST /coupons/validate` → Kiểm tra số tiền được giảm của mã `SUPER10`.
+4. `POST /orders` (`paymentMethod: "PAYOS"`) → Tạo đơn hàng, kiểm tra tồn kho sách giảm tương ứng.
+5. `PUT /payment/cancel/:orderId` → Giả lập khách hủy phiên VietQR (`paymentStatus = "failed"`).
+6. `POST /payment/create/:orderId` với body `{ "paymentMethod": "VNPAY" }` → Đơn đổi sang `VNPAY` và nhận `paymentUrl` sang cổng `sandbox.vnpayment.vn`.
+
+### Luồng 2: Nhập kho sách & Kiểm chứng Báo cáo Thống kê (Admin)
+1. `POST /auth/login` bằng tài khoản Admin.
+2. `POST /supply-receipts` → Tạo phiếu nhập mới (`pending` — tồn kho sách chưa tăng).
+3. `PATCH /supply-receipts/:id/status` (`{ "purchaseStatus": "completed" }`) → Phiếu khóa chỉnh sửa, tồn kho sách tăng đúng số lượng nhập.
+4. `GET /statistics/overview` & `GET /statistics/payment-methods` → Đối chiếu tổng số đơn ở biểu đồ trạng thái khớp 100% với tổng giao dịch ở biểu đồ phương thức thanh toán.

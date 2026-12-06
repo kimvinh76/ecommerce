@@ -1,14 +1,19 @@
 {
   "info": {
     "_postman_id": "bookstore-api-collection",
-    "name": "Book Store API",
-    "description": "Complete API test collection for Book Store application",
+    "name": "Super Book E-Commerce API (v1)",
+    "description": "Complete RESTful API collection for Super Book (Auth, Books, Cart, Orders, Payment VietQR/VNPay/MoMo, Events, Coupons, Supply Receipts, Reviews, Statistics).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "base_url",
-      "value": "http://localhost:8080/api/v1",
+      "value": "http://localhost:8081/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "prod_url",
+      "value": "https://ecommerce-mt45.onrender.com/api/v1",
       "type": "string"
     },
     {
@@ -32,12 +37,32 @@
       "type": "string"
     },
     {
+      "key": "cart_detail_id",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "order_id",
       "value": "",
       "type": "string"
     },
     {
       "key": "address_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "event_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "coupon_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "receipt_id",
       "value": "",
       "type": "string"
     },
@@ -260,21 +285,19 @@
               {
                 "key": "Authorization",
                 "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cart",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "cart"
-              ]
+              "raw": "{{base_url}}/cart"
             }
           }
         },
         {
-          "name": "Add to Cart",
+          "name": "Add Item to Cart",
           "request": {
             "method": "POST",
             "header": [
@@ -289,40 +312,52 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"bookId\": \"{{book_id}}\",\n  \"quantity\": 2\n}"
+              "raw": "{\n  \"bookId\": \"{{book_id}}\",\n  \"quantity\": 1\n}"
             },
             "url": {
-              "raw": "{{base_url}}/cart/add",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "cart",
-                "add"
-              ]
+              "raw": "{{base_url}}/cart"
             }
           }
         },
         {
-          "name": "Remove from Cart",
+          "name": "Update Cart Item Quantity",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/cart/{{cart_detail_id}}"
+            }
+          }
+        },
+        {
+          "name": "Remove Item from Cart",
           "request": {
             "method": "DELETE",
             "header": [
               {
                 "key": "Authorization",
                 "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": {
-              "raw": "{{base_url}}/cart/remove/{{book_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "cart",
-                "remove",
-                "{{book_id}}"
-              ]
+              "raw": "{{base_url}}/cart/{{cart_detail_id}}"
             }
           }
         },
@@ -334,80 +369,19 @@
               {
                 "key": "Authorization",
                 "value": "Bearer {{token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/cart/clear",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "cart",
-                "clear"
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Orders",
-      "item": [
-        {
-          "name": "Get My Orders",
-          "request": {
-            "method": "GET",
-            "header": [
+              },
               {
-                "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": {
-              "raw": "{{base_url}}/orders?page=1&limit=10",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "orders"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "limit",
-                  "value": "10"
-                }
-              ]
+              "raw": "{{base_url}}/cart"
             }
           }
         },
         {
-          "name": "Get Order by ID",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/orders/{{order_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "orders",
-                "{{order_id}}"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Create Order (COD)",
+          "name": "Merge Guest Cart",
           "request": {
             "method": "POST",
             "header": [
@@ -422,40 +396,137 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"shippingAddressId\": \"{{address_id}}\",\n  \"paymentMethod\": \"COD\"\n}"
+              "raw": "{\n  \"items\": [\n    {\n      \"bookId\": \"{{book_id}}\",\n      \"quantity\": 1\n    }\n  ]\n}"
             },
             "url": {
-              "raw": "{{base_url}}/orders/create",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "orders",
-                "create"
-              ]
+              "raw": "{{base_url}}/cart/merge"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "Create Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"receiverName\": \"Nguyen Van A\",\n  \"receiverPhone\": \"0901234567\",\n  \"receiverAddress\": \"123 Nguyen Hue, Q1, TP.HCM\",\n  \"paymentMethod\": \"VNPAY\",\n  \"couponCode\": null,\n  \"details\": [\n    {\n      \"bookId\": \"{{book_id}}\",\n      \"quantity\": 1,\n      \"price\": 18900\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/orders"
             }
           }
         },
         {
-          "name": "Cancel Order",
+          "name": "Get My Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/me?page=1&limit=10&status="
+            }
+          }
+        },
+        {
+          "name": "Get Order Detail by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}"
+            }
+          }
+        },
+        {
+          "name": "Get Order by OrderCode",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/code?orderCode=657153882015"
+            }
+          }
+        },
+        {
+          "name": "Get All Orders (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders?page=1&limit=10"
+            }
+          }
+        },
+        {
+          "name": "Update Order Status (Admin)",
           "request": {
             "method": "PUT",
             "header": [
               {
                 "key": "Authorization",
                 "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"purchaseStatus\": \"processing\",\n  \"paymentStatus\": \"paid\"\n}"
+            },
             "url": {
-              "raw": "{{base_url}}/orders/cancel/{{order_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "orders",
-                "cancel",
-                "{{order_id}}"
-              ]
+              "raw": "{{base_url}}/orders/{{order_id}}"
             }
           }
         }
@@ -948,27 +1019,271 @@
               ]
             }
           }
-        },
+        }
+      ]
+    },
+    {
+      "name": "Payment (VietQR / VNPay / MoMo)",
+      "item": [
         {
-          "name": "Delete Admin Review",
+          "name": "Create or Switch Payment Link",
           "request": {
-            "method": "DELETE",
+            "method": "POST",
             "header": [
               {
                 "key": "Authorization",
                 "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentMethod\": \"VNPAY\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/payment/create/{{order_id}}"
+            }
+          }
+        },
+        {
+          "name": "Confirm Online Payment",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{base_url}}/payment/confirm/{{order_id}}"
+            }
+          }
+        },
+        {
+          "name": "Cancel Online Payment Attempt",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{base_url}}/payment/cancel/{{order_id}}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Events & Coupons",
+      "item": [
+        {
+          "name": "Get Active Events",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": {
-              "raw": "{{base_url}}/reviews/admin/{{review_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "reviews",
-                "admin",
-                "{{review_id}}"
-              ]
+              "raw": "{{base_url}}/events/active"
+            }
+          }
+        },
+        {
+          "name": "Create Event (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Flash Sale Cong Nghe\",\n  \"description\": \"Giam 20% sach cong nghe\",\n  \"discountPercent\": 20,\n  \"startDate\": \"2026-12-01\",\n  \"endDate\": \"2026-12-31\",\n  \"applyType\": \"categories\",\n  \"categoryIds\": [\n    \"{{category_id}}\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/events"
+            }
+          }
+        },
+        {
+          "name": "Validate Coupon",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"SUPER10\",\n  \"subtotal\": 200000\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/coupons/validate"
+            }
+          }
+        },
+        {
+          "name": "Get All Coupons (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/coupons?page=1&limit=10"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Supply Receipts & Statistics (Admin)",
+      "item": [
+        {
+          "name": "Get Supply Receipts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/supply-receipts?page=1&limit=5"
+            }
+          }
+        },
+        {
+          "name": "Create Supply Receipt",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplierId\": \"supplier_id_here\",\n  \"details\": [\n    {\n      \"bookId\": \"{{book_id}}\",\n      \"quantity\": 10,\n      \"importPrice\": 100000\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/supply-receipts"
+            }
+          }
+        },
+        {
+          "name": "Confirm Supply Receipt Completed",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"purchaseStatus\": \"completed\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/supply-receipts/{{receipt_id}}/status"
+            }
+          }
+        },
+        {
+          "name": "Get Overview Statistics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/statistics/overview"
+            }
+          }
+        },
+        {
+          "name": "Get Payment Methods Statistics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/statistics/payment-methods"
             }
           }
         }

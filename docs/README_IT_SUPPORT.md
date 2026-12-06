@@ -102,7 +102,7 @@ Phụ trách cấu hình môi trường, triển khai hệ thống, kiểm tra l
 
 ### 🔧 Cấu hình môi trường & Triển khai
 - Thiết lập biến môi trường (`.env`, `example.env`), kết nối cơ sở dữ liệu **MongoDB Atlas**, lưu trữ ảnh **Cloudinary** và triển khai Frontend + Backend lên **Render**.
-- Chuẩn hóa tài liệu cài đặt cục bộ (`README.md`) và bộ kiểm thử API (`BookStore_API.postman_collection.json`, `API_TEST_DOCUMENTATION.md`) để nhóm dễ dựng môi trường.
+- Chuẩn hóa tài liệu cài đặt cục bộ ([README.md](../README.md)) và bộ kiểm thử 15 phân hệ API ([BookStore_API.postman_collection.json](../BookStore_API.postman_collection.json), [API_TEST_DOCUMENTATION.md](../API_TEST_DOCUMENTATION.md)) để nhóm dễ dựng môi trường và kiểm tra endpoint.
 
 ### 🩺 Chẩn đoán & Xử lý sự cố (Troubleshooting)
 - **Lỗi đăng nhập tài khoản mới:** Kiểm tra luồng xác thực và log backend, phát hiện mật khẩu bị mã hóa 2 lần (double-hash) và khắc phục.

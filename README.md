@@ -100,24 +100,24 @@ npm start        # Chạy sau khi build
 
 ## 🔌 Danh sách API
 
-| Endpoint                 | Chức năng                               |
-| ------------------------ | ----------------------------------------- |
-| `/api/auth`            | Đăng ký, đăng nhập, refresh token   |
-| `/api/users`           | Quản lý người dùng                   |
-| `/api/books`           | CRUD sách, tìm kiếm, lọc, phân trang |
-| `/api/categories`      | Danh mục                                 |
-| `/api/authors`         | Tác giả                                 |
-| `/api/publishers`      | Nhà xuất bản                           |
-| `/api/suppliers`       | Nhà cung cấp                            |
-| `/api/supply-receipts` | Phiếu nhập hàng                        |
-| `/api/cart`            | Giỏ hàng (user + guest)                 |
-| `/api/orders`          | Đơn hàng                               |
-| `/api/v1/payment`      | Thanh toán VNPay, MoMo, VietQR + callback |
-| `/api/coupons`         | Mã giảm giá                            |
-| `/api/events`          | Sự kiện khuyến mại                    |
-| `/api/reviews`         | Đánh giá sản phẩm                    |
-| `/api/addresses`       | Địa chỉ giao hàng                     |
-| `/api/statistics`      | Thống kê doanh số (admin)              |
+| Endpoint                    | Chức năng                                         |
+| --------------------------- | ------------------------------------------------- |
+| `/api/v1/auth`              | Đăng ký, đăng nhập, xác thực email, hồ sơ         |
+| `/api/v1/users`             | Quản lý người dùng, khóa/mở khóa tài khoản        |
+| `/api/v1/books`             | CRUD sách, tìm kiếm, lọc khoảng giá, phân trang   |
+| `/api/v1/categories`        | Quản lý danh mục sách                             |
+| `/api/v1/authors`           | Quản lý tác giả                                   |
+| `/api/v1/publishers`        | Quản lý nhà xuất bản                              |
+| `/api/v1/suppliers`         | Quản lý nhà cung cấp                              |
+| `/api/v1/supply-receipts`   | Quản lý phiếu nhập hàng & cộng tồn kho            |
+| `/api/v1/cart`              | Giỏ hàng (khách vãng lai + thành viên, gộp giỏ)   |
+| `/api/v1/orders`            | Đặt hàng, tra cứu & cập nhật trạng thái đơn       |
+| `/api/v1/payment`           | Thanh toán VNPay, MoMo, VietQR + callback/IPN     |
+| `/api/v1/coupons`           | Quản lý & kiểm tra mã giảm giá                    |
+| `/api/v1/events`            | Sự kiện khuyến mại theo toàn sàn / danh mục / sách|
+| `/api/v1/reviews`           | Đánh giá sản phẩm kèm ảnh & kiểm duyệt Admin      |
+| `/api/v1/address`           | Sổ địa chỉ giao hàng & Tỉnh/Thành/Quận/Huyện      |
+| `/api/v1/statistics`        | Thống kê doanh thu, lợi nhuận, đơn hàng & cổng TT |
 
 📄 Chi tiết: [API_TEST_DOCUMENTATION.md](API_TEST_DOCUMENTATION.md) · 📦 Postman: [BookStore_API.postman_collection.json](BookStore_API.postman_collection.json)
 
