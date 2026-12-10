@@ -1,37 +1,36 @@
-# 📚 Super Book — Nền tảng Bán sách Trực tuyến
+# Super Book - Hệ thống Bán sách Trực tuyến
 
-> ### 📂 Chọn tài liệu theo vị trí xem hồ sơ (Role-Based Docs)
->
-> - 🛠️ **[Hồ sơ Kỹ thuật — IT Support / Helpdesk &amp; Triển khai](./docs/README_IT_SUPPORT.md)** *(Cấu hình môi trường, hướng dẫn chạy, chẩn đoán sự cố & vận hành)*
-> - 📊 **[Hồ sơ Nghiệp vụ — Business Analyst (BA)](./docs/README_BA.md)** *(Quy tắc khuyến mại/coupon, vòng đời đơn hàng, tồn kho, edge cases & hướng dẫn chạy)*
+> **Tài liệu chi tiết theo vị trí công việc:**
+> - [Tài liệu Kỹ thuật & Vận hành (IT Support / Triển khai)](./docs/README_IT_SUPPORT.md) - Cấu hình môi trường, triển khai Render, chẩn đoán và xử lý sự cố.
+> - [Tài liệu Phân tích Nghiệp vụ (Business Analyst)](./docs/README_BA.md) - Đặc tả SRS, sơ đồ quy trình, quy tắc khuyến mại/tồn kho và 27 kịch bản kiểm thử UAT.
 
-Hệ thống thương mại điện tử chuyên bán sách, xây dựng bằng **Node.js + Express** (backend) và **Next.js + TypeScript** (frontend). Ứng dụng hỗ trợ mua sắm cho cả khách vãng lai và người dùng đăng nhập, tích hợp thanh toán đa phương thức (**COD, Chuyển khoản VietQR, VNPay Sandbox, MoMo Sandbox**) và lưu trữ ảnh **Cloudinary**.
-
----
-
-## 🌐 Demo đã deploy
-
-|                       | Link                                                                          |
-| --------------------- | ----------------------------------------------------------------------------- |
-| **Frontend**    | [https://ecommerce-1-rkc0.onrender.com](https://ecommerce-1-rkc0.onrender.com) |
-| **Backend API** | [https://ecommerce-mt45.onrender.com](https://ecommerce-mt45.onrender.com)     |
-
->  Dùng Render free tier — server có thể mất vài giây khởi động lại lần đầu.
+Ứng dụng thương mại điện tử bán sách xây dựng trên nền tảng **Node.js + Express** (Backend) và **Next.js + TypeScript** (Frontend). Hệ thống phục vụ mua sắm cho cả khách vãng lai và tài khoản thành viên, hỗ trợ 4 phương thức thanh toán (**COD, Chuyển khoản VietQR, VNPay Sandbox, MoMo Sandbox**), quản lý kho/phiếu nhập và lưu trữ hình ảnh qua **Cloudinary**.
 
 ---
 
-## 🛠️ Công nghệ sử dụng
+## Hệ thống Demo Trực tuyến
 
-| Phần              | Công nghệ                                                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------------------------------ |
-| **Backend**  | Node.js · Express.js · MongoDB + Mongoose · JWT · Cloudinary · VNPay · MoMo · VietQR · Nodemailer · Passport OAuth |
-| **Frontend** | Next.js 15 · TypeScript · Tailwind CSS · Zustand · SWR · React Hook Form · Zod · Axios · SweetAlert2 |
+| Phân hệ | Đường dẫn |
+| --- | --- |
+| **Giao diện Khách hàng & Quản trị** | [https://ecommerce-1-rkc0.onrender.com](https://ecommerce-1-rkc0.onrender.com) |
+| **Backend RESTful API** | [https://ecommerce-mt45.onrender.com](https://ecommerce-mt45.onrender.com) |
+
+*Lưu ý: Ứng dụng triển khai trên gói miễn phí của Render nên lần truy cập đầu tiên sau khi server nghỉ có thể mất khoảng 30 - 50 giây để khởi động.*
 
 ---
 
-## ⚙️ Cài đặt & Chạy cục bộ
+## Công nghệ Sử dụng
 
-### Backend
+| Thành phần | Công nghệ |
+| --- | --- |
+| **Backend** | Node.js, Express.js, MongoDB + Mongoose, JWT, Cloudinary, VNPay, MoMo, VietQR, Nodemailer, Google OAuth |
+| **Frontend** | Next.js 15, TypeScript, Tailwind CSS, Zustand, SWR, React Hook Form, Zod, Axios, SweetAlert2, Recharts |
+
+---
+
+## Cài đặt và Chạy Cục bộ
+
+### 1. Backend
 
 ```bash
 cd backend
@@ -69,118 +68,88 @@ VNP_RETURN_URL=http://localhost:8081/api/v1/payment/vnpay-return
 ```
 
 ```bash
-npm run dev    # Phát triển (nodemon tự reload)
-npm start      # Production
+npm run dev    # Chạy phát triển (nodemon)
+npm start      # Chạy production
 ```
 
-> ✅ Backend chạy tại `http://localhost:8081`
+Backend hoạt động tại `http://localhost:8081`.
 
-### Frontend
+### 2. Frontend
 
 ```bash
 cd frontend
 npm install
 ```
 
-Tạo file `.env.local` trong thư mục `frontend/`:
+Tạo file `.env` (hoặc `.env.local`) trong thư mục `frontend/`:
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:8081/api/v1
 ```
 
 ```bash
-npm run dev      # Phát triển
-npm run build    # Build production
-npm start        # Chạy sau khi build
+npm run dev      # Chạy phát triển
+npm run build    # Build bản production
+npm start        # Khởi chạy sau khi build
 ```
 
-> ✅ Frontend chạy tại `http://localhost:3000`
+Frontend hoạt động tại `http://localhost:3000`.
 
 ---
 
-## 🔌 Danh sách API
+## Danh sách Nhóm API
 
-| Endpoint                    | Chức năng                                         |
-| --------------------------- | ------------------------------------------------- |
-| `/api/v1/auth`              | Đăng ký, đăng nhập, xác thực email, hồ sơ         |
-| `/api/v1/users`             | Quản lý người dùng, khóa/mở khóa tài khoản        |
-| `/api/v1/books`             | CRUD sách, tìm kiếm, lọc khoảng giá, phân trang   |
-| `/api/v1/categories`        | Quản lý danh mục sách                             |
-| `/api/v1/authors`           | Quản lý tác giả                                   |
-| `/api/v1/publishers`        | Quản lý nhà xuất bản                              |
-| `/api/v1/suppliers`         | Quản lý nhà cung cấp                              |
-| `/api/v1/supply-receipts`   | Quản lý phiếu nhập hàng & cộng tồn kho            |
-| `/api/v1/cart`              | Giỏ hàng (khách vãng lai + thành viên, gộp giỏ)   |
-| `/api/v1/orders`            | Đặt hàng, tra cứu & cập nhật trạng thái đơn       |
-| `/api/v1/payment`           | Thanh toán VNPay, MoMo, VietQR + callback/IPN     |
-| `/api/v1/coupons`           | Quản lý & kiểm tra mã giảm giá                    |
-| `/api/v1/events`            | Sự kiện khuyến mại theo toàn sàn / danh mục / sách|
-| `/api/v1/reviews`           | Đánh giá sản phẩm kèm ảnh & kiểm duyệt Admin      |
-| `/api/v1/address`           | Sổ địa chỉ giao hàng & Tỉnh/Thành/Quận/Huyện      |
-| `/api/v1/statistics`        | Thống kê doanh thu, lợi nhuận, đơn hàng & cổng TT |
+| Đường dẫn gốc | Chức năng |
+| --- | --- |
+| `/api/v1/auth` | Đăng ký, đăng nhập, xác thực email, quản lý hồ sơ |
+| `/api/v1/users` | Quản lý người dùng, khóa và mở khóa tài khoản |
+| `/api/v1/books` | Thêm/sửa/xóa mềm sách, tìm kiếm, lọc theo giá và phân trang |
+| `/api/v1/categories` | Quản lý danh mục sách |
+| `/api/v1/authors` | Quản lý tác giả |
+| `/api/v1/publishers` | Quản lý nhà xuất bản |
+| `/api/v1/suppliers` | Quản lý nhà cung cấp |
+| `/api/v1/supply-receipts` | Quản lý phiếu nhập kho và cộng tồn kho sách |
+| `/api/v1/cart` | Giỏ hàng cho khách vãng lai và thành viên, gộp giỏ khi đăng nhập |
+| `/api/v1/orders` | Đặt hàng, tra cứu lịch sử và cập nhật trạng thái đơn |
+| `/api/v1/payment` | Tạo giao dịch thanh toán VNPay, MoMo, VietQR và nhận callback/IPN |
+| `/api/v1/coupons` | Quản lý và kiểm tra điều kiện mã giảm giá |
+| `/api/v1/events` | Quản lý sự kiện giảm giá theo toàn sàn, danh mục hoặc đầu sách |
+| `/api/v1/reviews` | Gửi đánh giá sách kèm ảnh và kiểm duyệt phía Admin |
+| `/api/v1/address` | Quản lý sổ địa chỉ nhận hàng và danh mục Tỉnh/Thành, Quận/Huyện |
+| `/api/v1/statistics` | Thống kê doanh thu, lợi nhuận, trạng thái đơn và phương thức thanh toán |
 
-📄 Chi tiết: [API_TEST_DOCUMENTATION.md](API_TEST_DOCUMENTATION.md) · 📦 Postman: [BookStore_API.postman_collection.json](BookStore_API.postman_collection.json)
-
----
-
-## 👤 Vai trò trong dự án
-
-Phụ trách phần lớn **giao diện Admin Dashboard**, tích hợp các **API nghiệp vụ phức tạp** và xử lý các lỗi logic quan trọng của hệ thống.
-
-### ✅ Đã hoàn thành
-
-**Thanh toán & Đơn hàng**
-
-- Tích hợp 4 phương thức thanh toán: **COD**, **Chuyển khoản VietQR**, **VNPay Sandbox (v2.1.0 HMAC-SHA512)**, và **MoMo Sandbox** (kèm hộp thoại xác nhận chuyển sang VietQR khi MoMo bảo trì)
-- Cho phép thanh toán lại và **đổi phương thức thanh toán** ngay trên chi tiết đơn khi đơn còn `unpaid` hoặc `failed`
-- Tự động hủy đơn chưa thanh toán sau **1 ngày (24 giờ)**; hủy sau **20 phút** nếu thanh toán thất bại (`failed`)
-- Logic tồn kho chuẩn E-commerce: trừ nguyên tử trong MongoDB Transaction ngay khi đặt hàng, tự động hoàn kho khi hủy đơn (kể cả khi job tự hủy quá hạn chạy)
-- Hiển thị đúng banner và badge trạng thái đơn hàng (`pending`, `processing`, `delivery`, `completed`, `canceled`, `paid`, `failed`, `refunded`)
-
-**Giỏ hàng & Giá cả**
-
-- Đồng bộ giỏ hàng khi admin xóa sản phẩm — loại tự động sản phẩm `isDeleted`, cập nhật tổng tiền
-- Đảm bảo giá khuyến mãi nhất quán từ cart → checkout → order
-- Hỗ trợ giỏ hàng cho cả khách vãng lai (guest session) và user đã đăng nhập
-
-**Sự kiện Giảm giá (Admin)**
-
-- CRUD sự kiện với 3 phạm vi áp dụng: **Toàn bộ / Sản phẩm cụ thể / Danh mục**
-- Logic tự động áp **mức giảm cao nhất** khi 1 sản phẩm thuộc nhiều sự kiện đồng thời
-- Sửa lỗi nghiêm trọng: `bookIds`/`categoryIds` bị mất khi lưu do TypeScript interface thiếu trường
-
-**Mã giảm giá — Coupon (Admin)**
-
-- Backend CRUD Coupon hoàn chỉnh
-- Giao diện Admin quản lý mã giảm giá với tìm kiếm và phân trang
-- Tích hợp vào luồng thanh toán: kiểm tra điều kiện, tính giá cuối
-
-**Phiếu nhập hàng (Admin)**
-
-- Tìm kiếm theo tên nhà cung cấp hoặc mã phiếu nhập (ObjectId 24 ký tự)
-- Khóa sửa phiếu đã xử lý; cập nhật tồn kho đúng khi chỉnh sửa
-- Refactor MVC: chuyển toàn bộ logic truy vấn DB vào `ReceiptService.js`
-- Hiển thị đầy đủ mã ID 24 ký tự để admin có thể copy và tìm kiếm chính xác
-
-**Đánh giá — Review (Backend & Admin)**
-
-- API Review CRUD cho user; kiểm duyệt (Duyệt/Ẩn) và thống kê sao cho admin
-- Chỉ cho phép đánh giá từ đơn hàng đã hoàn thành
-- Frontend quản lý đánh giá với upload ảnh review
-- Module quản lý review trong Admin Dashboard
-
-**Tìm kiếm trang Admin**
-
-- Thanh tìm kiếm cho: Nhà cung cấp, Sự kiện, Phiếu nhập hàng
-- Tìm kiếm qua Backend API (Mongoose `$regex`) với debounced 500ms
-- Sửa lỗi SWR: wrap fetcher trong arrow function tránh SWR inject key làm tham số
-
-**Tối ưu & Refactor**
-
-- Chuyển toàn bộ Admin từ `useEffect + useState` sang `useSWR`
-- Sửa lỗi đăng nhập account mới (bỏ double-hash password)
-- Redirect về trang chủ khi URL sản phẩm thiếu ID
-- Xóa `supplierId` khỏi model Book, cải thiện module thống kê
-- Cấu hình môi trường và kết nối database ban đầu
+Tài liệu chi tiết: [API_TEST_DOCUMENTATION.md](./API_TEST_DOCUMENTATION.md) | Bộ sưu tập Postman: [BookStore_API.postman_collection.json](./BookStore_API.postman_collection.json)
 
 ---
+
+## Phần Công việc Đảm nhận trong Dự án
+
+Phụ trách chính **phân hệ Quản trị (Admin Dashboard)**, tích hợp các **luồng nghiệp vụ thanh toán - khuyến mại - tồn kho** và rà soát, khắc phục các lỗi logic trong hệ thống.
+
+### Các hạng mục đã thực hiện
+
+**Thanh toán và Đơn hàng**
+- Tích hợp 4 phương thức thanh toán: **COD**, **Chuyển khoản VietQR**, **VNPay Sandbox (v2.1.0 HMAC-SHA512)** và **MoMo Sandbox** (có hộp thoại xác nhận chuyển sang VietQR khi cổng MoMo bảo trì).
+- Cho phép thanh toán lại và đổi sang cổng thanh toán trực tuyến khác ngay trên trang chi tiết đơn đối với đơn `unpaid` hoặc `failed`.
+- Tự động hủy đơn trực tuyến chưa thanh toán sau **24 giờ** và đơn thanh toán lỗi sau **20 phút** kèm hoàn lại tồn kho tự động.
+- Trừ tồn kho trong MongoDB Transaction ngay khi đặt hàng và hoàn kho khi đơn chuyển sang `canceled`.
+- Đồng bộ thông báo kết quả thanh toán, nhãn phương thức tiếng Việt và số liệu biểu đồ thống kê Admin cho toàn bộ các cổng.
+
+**Giỏ hàng và Giá bán**
+- Tự động loại bỏ sản phẩm đã bị xóa mềm (`isDeleted`) khỏi giỏ hàng và tính lại tổng tiền.
+- Giữ thống nhất giá sau khuyến mại từ trang sách, giỏ hàng, trang thanh toán đến bản ghi đơn hàng.
+- Hỗ trợ giỏ hàng tạm cho khách vãng lai và tự động gộp vào tài khoản khi đăng nhập.
+
+**Sự kiện Giảm giá và Mã giảm giá (Admin)**
+- Quản lý sự kiện giảm giá với 3 phạm vi: **Toàn bộ cửa hàng / Danh mục / Đầu sách cụ thể**, chuẩn hóa theo múi giờ Việt Nam (`UTC+7`).
+- Tự động chọn mức phần trăm giảm cao nhất khi một cuốn sách thuộc nhiều sự kiện đang hoạt động.
+- Xây dựng trọn bộ CRUD Mã giảm giá (Coupon) ở cả Backend, giao diện Admin và bước kiểm tra mã khi thanh toán.
+
+**Phiếu nhập hàng và Đánh giá Sản phẩm (Admin & Backend)**
+- Hỗ trợ tra cứu phiếu nhập theo tên nhà cung cấp hoặc mã phiếu `ObjectId` 24 ký tự (debounce 500ms); khóa chỉnh sửa phiếu đã hoàn tất.
+- Tách tầng xử lý dữ liệu phiếu nhập sang `ReceiptService.js` đúng mô hình MVC.
+- Xây dựng hệ thống đánh giá sách kèm tải ảnh cho đơn đã `completed` và trang kiểm duyệt đánh giá (Duyệt / Ẩn) cho Admin.
+
+**Tối ưu và Khắc phục lỗi**
+- Chuyển cơ chế tải dữ liệu các trang Admin sang `useSWR` và sửa lỗi truyền nhầm khóa vào hàm gọi API.
+- Sửa lỗi băm mật khẩu hai lần khi tạo tài khoản mới, lỗi `.populate("supplierId")` khi sửa thông tin sách và tự chuyển hướng về trang chủ khi truy cập `/product` thiếu ID.
