@@ -12,7 +12,7 @@
 | Vai trò (Persona) | Mô tả | Quyền hạn chính (RBAC) |
 |---|---|---|
 | **Guest (Khách vãng lai)** | Người dùng chưa đăng nhập (`guestSessionId`) | Xem danh mục/chi tiết sách, tìm kiếm/lọc, thêm/sửa/xóa giỏ hàng tạm, đăng ký/đăng nhập (tự động gộp giỏ hàng). |
-| **Customer (Khách hàng)** | Tài khoản đã xác thực JWT (`role: user`) | Quản lý sổ địa chỉ, áp mã giảm giá, đặt hàng (COD / VietQR / VNPay / MoMo), đổi phương thức & thanh toán lại đơn lỗi, theo dõi/hủy đơn, viết đánh giá cho đơn `completed`. |
+| **Customer (Khách hàng)** | Tài khoản đã xác thực JWT (`role: user`) | Quản lý sổ địa chỉ, áp mã giảm giá, đặt hàng (COD / VietQR / VNPay / MoMo), hủy phiên thanh toán trực tuyến, đổi phương thức & thanh toán lại đơn `unpaid`/`failed`, theo dõi tiến trình đơn, viết đánh giá cho đơn `completed`. |
 | **Admin (Quản trị viên)** | Quản trị vận hành (`role: admin`) | Toàn quyền Admin Dashboard: quản lý Sách, Danh mục, Tác giả, NXB, Nhà cung cấp, Phiếu nhập hàng, Sự kiện khuyến mại, Mã giảm giá, Đơn hàng, Kiểm duyệt Đánh giá, Thống kê doanh thu. |
 
 ---
@@ -50,11 +50,11 @@
 **Acceptance Criteria (AC):**
 - **AC-02.1 (Atomic Inventory Deduction — MongoDB Transaction):**  
   - **Given** sách có tồn kho `quantity >= số lượng đặt`,  
-  - **When** khách bấm "Đặt hàng",  
+  - **When** khách bấm **"Thanh toán ngay"** tại màn hình Checkout,  
   - **Then** hệ thống khởi tạo MongoDB Transaction: trừ tồn kho tức thời, tạo `Order` + `OrderDetail`, tăng `usedCount` của Coupon (nếu có), tự động lưu địa chỉ mới nếu chưa có trong sổ địa chỉ, sau đó `commitTransaction()`.
 - **AC-02.2 (Insufficient Stock Rollback):**  
   - **Given** 1 trong các sách trong đơn không đủ tồn kho (`quantity < số lượng đặt`),  
-  - **When** khách bấm "Đặt hàng",  
+  - **When** khách bấm **"Thanh toán ngay"**,  
   - **Then** toàn bộ Transaction bị `abortTransaction()`, không tạo đơn rác, không trừ kho sách khác, và hiển thị thông báo: `Sách "<tên sách>" không đủ hàng`.
 - **AC-02.3 (4 Payment Methods):**  
   - **Given** khách đang ở màn hình Checkout,  
@@ -80,7 +80,7 @@
     - Nếu khách chọn **"Để sau (Xem đơn hàng)"**: điều hướng tới `/orders/[id]` ở trạng thái `pending / unpaid`.
 - **AC-03.2 (Canceled Order Callback Guard):**  
   - **Given** đơn hàng đã chuyển sang trạng thái `canceled`,  
-  - **When** nhận được callback thanh toán thành công muộn từ MoMo,  
+  - **When** nhận được callback/IPN thanh toán thành công muộn từ cổng thanh toán (`MoMo` / `VNPay`),  
   - **Then** hệ thống từ chối chuyển sang `paid`, giữ nguyên trạng thái hủy và trả lý do `ORDER_CANCELED`.
 - **AC-03.3 (Switch Payment Method & Retry for Unpaid/Failed Order):**  
   - **Given** đơn hàng có `paymentStatus` là `"unpaid"` hoặc `"failed"` và chưa bị hủy,  
@@ -97,12 +97,12 @@
 > **So that** marketing campaigns are flexible and customers always receive the best applicable discount.
 
 **Acceptance Criteria (AC):**
-- **AC-04.1 (Scope Selection):**  
-  - **Given** Admin tạo hoặc sửa sự kiện,  
+- **AC-04.1 (Scope Selection & Timezone Normalization):**  
+  - **Given** Admin tạo hoặc sửa sự kiện (tên sự kiện `unique`, `discountPercent` từ `1–100%`, ngày hiệu lực chuẩn hóa `UTC+7` từ `00:00:00` đến `23:59:59.999`),  
   - **When** chọn `applyType`:  
     - `all`: áp dụng toàn bộ cửa hàng (`bookIds = []`, `categoryIds = []`).  
-    - `categories`: lưu chính xác mảng `categoryIds` đã chọn.  
-    - `products`: lưu chính xác mảng `bookIds` đã chọn.
+    - `categories`: lưu chính xác mảng `categoryIds` đã chọn (xóa rỗng `bookIds`).  
+    - `products`: lưu chính xác mảng `bookIds` đã chọn (xóa rỗng `categoryIds`).
 - **AC-04.2 (Conflict Resolution — Highest Discount Wins):**  
   - **Given** 1 cuốn sách cùng lúc thuộc Sự kiện A (`all`, giảm 10%) và Sự kiện B (`categories`, giảm 25%) đều đang `active` và trong hạn `startDate <= now <= endDate`,  
   - **When** hệ thống tính giá bán (`getBestEventForBook`),  
@@ -122,9 +122,10 @@
     2. `startDate <= now <= endDate`.
     3. Nếu `usageLimit > 0`: phải thỏa `usedCount < usageLimit`.
     4. `subtotal >= minOrderValue`.
-- **AC-05.2 (Discount Cap):**  
-  - Nếu `discountType === "percent"`: `discount = Math.floor(subtotal * discountValue / 100)`, giới hạn tối đa bởi `maxDiscount` (nếu `maxDiscount > 0`).  
-  - Tổng giảm giá không bao giờ vượt quá `subtotal` (`totalAmount = Math.max(0, subtotal - discount)`).
+- **AC-05.2 (Discount Calculation & Cap):**  
+  - Nếu `discountType === "percent"`: `discount = Math.floor(subtotal * discountValue / 100)`.  
+  - Nếu `discountType === "fixed"`: `discount = Math.floor(discountValue)`.  
+  - Nếu `maxDiscount > 0`: giới hạn `discount = Math.min(discount, maxDiscount)`. Tổng giảm giá không bao giờ vượt quá `subtotal` (`totalAmount = Math.max(0, subtotal - discount)`).
 
 ---
 
@@ -158,7 +159,7 @@
 | Mã BR | Phân hệ | Quy tắc Nghiệp vụ / Ngoại lệ (Edge Case) | Cách hệ thống xử lý |
 |---|---|---|---|
 | **BR-01** | Đơn hàng | Chuyển trạng thái đơn hàng không hợp lệ (vd: `completed` → `canceled` hoặc `pending` → `completed`) | Chặn tuyệt đối qua bảng `validTransitions` trong `OrderService.js`, trả lỗi nghiệp vụ. |
-| **BR-02** | Tồn kho | Hủy đơn hàng (thủ công hoặc tự động hủy quá hạn `20 phút` với `failed` / `24 giờ` với `unpaid`) | Tự động gọi `updateOrderService` trong MongoDB Transaction để hoàn lại (`$inc: { quantity: +item.quantity }`) toàn bộ số lượng sách. |
+| **BR-02** | Tồn kho | Hủy đơn hàng (do Admin hủy thủ công, hoặc tiến trình `autoCancelOrders` quét 30 giây/lần tự hủy các đơn **thanh toán trực tuyến `VietQR / VNPay / MoMo`** đang ở `pending` sau `20 phút` với `failed` hoặc `24 giờ` với `unpaid` — **loại trừ đơn `COD`**) | Tự động gọi `updateOrderService` trong MongoDB Transaction để hoàn lại (`$inc: { quantity: +item.quantity }`) toàn bộ số lượng sách. |
 | **BR-03** | Tồn kho | 2 khách cùng đặt cuốn sách cuối cùng tại cùng thời điểm | Truy vấn nguyên tử `{ _id, quantity: { $gte: qty } }` trong Transaction → chỉ 1 người thành công, người còn lại nhận thông báo hết hàng. |
 | **BR-04** | Khuyến mại | 1 sách nằm trong nhiều sự kiện `active` cùng lúc | Tự động áp **1 sự kiện có `%` giảm cao nhất** (không cộng dồn % để tránh lỗ). |
 | **BR-05** | Mã giảm giá | Mã giảm giá `%` ra số tiền lớn hơn `maxDiscount` hoặc lớn hơn tổng đơn | Giới hạn tối đa bằng `Math.min(discount, maxDiscount, subtotal)`, đảm bảo `totalAmount >= 0`. |

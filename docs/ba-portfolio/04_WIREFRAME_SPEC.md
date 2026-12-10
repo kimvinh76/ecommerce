@@ -19,14 +19,14 @@
     - `( )` Ví điện tử MoMo
 - **Cột phải:**
   - **Khối ④ — Mã giảm giá (Coupon):** Ô input nhập mã + nút `[Áp dụng]` / `[Bỏ mã]`.
-  - **Khối ⑤ — Tóm tắt đơn hàng:** Tạm tính, Vận chuyển (Miễn phí), Giảm giá Coupon, **Tổng thanh toán**, nút chính **`[Đặt hàng]`**.
+  - **Khối ⑤ — Tóm tắt đơn hàng:** Tạm tính, Vận chuyển (Miễn phí), Giảm giá Coupon, **Tổng thanh toán**, nút chính **`[Thanh toán ngay]`**.
 
 ### Chú thích nghiệp vụ (Figma Annotations)
 
 - **① Validation Địa chỉ:** Bắt buộc nhập đủ Họ tên, SĐT, Địa chỉ (`min 1`). Nếu là địa chỉ mới, hệ thống tự động lưu vào Sổ địa chỉ sau khi tạo đơn thành công.
 - **③ Quy tắc chọn Thanh toán:** Mặc định chọn `COD`. Nếu chọn `VNPAY`, chuyển hướng sang cổng VNPay Sandbox ký HMAC-SHA512. Nếu chọn `MOMO` mà cổng bảo trì (`MOMO_UNAVAILABLE`), hiển thị **Popup 1B** hỏi ý kiến khách hàng — **không tự ý chuyển trang**. Trên trang Chi tiết đơn (`/orders/[id]`), đơn còn `unpaid`/`failed` được phép đổi phương thức thanh toán online khác trước khi bấm Thanh toán lại.
 - **④ Quy tắc Coupon:** Tự động viết hoa (`toUpperCase()`), kiểm tra hiệu lực, lượt dùng, đơn tối thiểu (`minOrderValue`) và trần giảm tối đa (`maxDiscount`).
-- **⑤ Trừ tồn kho:** Khi bấm `[Đặt hàng]`, chạy MongoDB Transaction kiểm tra và trừ tồn kho tức thời; hết hàng thì rollback và báo tên sách cụ thể.
+- **⑤ Trừ tồn kho:** Khi bấm `[Thanh toán ngay]`, chạy MongoDB Transaction kiểm tra và trừ tồn kho tức thời; hết hàng thì rollback và báo tên sách cụ thể.
 
 ---
 
@@ -39,12 +39,12 @@
 - Nội dung: *"Hiện không thể kết nối cổng thanh toán MoMo. Bạn có muốn chuyển đơn hàng này sang Chuyển khoản ngân hàng (VietQR) để thanh toán ngay không?"*
 - 2 nút hành động:
   - Nút chính (Xanh): **`[Chuyển sang VietQR]`**
-  - Nút phụ (Xám): **`[Để sau (Xem đơn hàng)]`**
+  - Nút phụ (Xám): **`[Để sau (Xem đơn hàng)]`** *(khi đặt mới tại `/orders`)* hoặc **`[Đóng]`** *(khi thanh toán lại tại `/orders/[id]`)*
 
 ### Chú thích nghiệp vụ (Figma Annotations)
 
 - **① Bấm `[Chuyển sang VietQR]`:** Gọi `POST /api/v1/payment/create/:id` với `{ fallback: "vietqr" }` → đổi `paymentMethod` của đơn thành `PAYOS` và điều hướng sang **Màn hình 2**.
-- **② Bấm `[Để sau]`:** Đóng popup, điều hướng sang `/orders/:id` (đơn vẫn được giữ ở trạng thái `pending / unpaid` để thanh toán lại sau).
+- **② Bấm `[Để sau (Xem đơn hàng)]` / `[Đóng]`:** Giữ nguyên đơn ở trạng thái `pending / unpaid` tại `/orders/:id` để khách chủ động chọn lại phương thức khác (`VietQR` / `VNPay`) thanh toán sau.
 
 ---
 
@@ -61,7 +61,8 @@
 ### Chú thích nghiệp vụ (Figma Annotations)
 
 - **① Polling tự động (10 giây/lần):** Kiểm tra trạng thái đơn; nếu đơn bị tự hủy quá hạn (`canceled`), hiện banner cảnh báo đỏ và vô hiệu hóa (disable) cả 2 nút thanh toán/hủy.
-- **② Nút `[Tôi đã chuyển khoản]`:** Gọi `PUT /api/v1/payment/confirm/:id` → chuyển `paymentStatus = paid`, `purchaseStatus = processing`.
+- **② Nút `[Tôi đã chuyển khoản]`:** Gọi `PUT /api/v1/payment/confirm/:id` → chuyển `paymentStatus = paid`, `purchaseStatus = processing` và điều hướng tới `/payment/return` hiển thị xác nhận `Chuyển khoản ngân hàng (VietQR)`.
+- **③ Nút `[Hủy thanh toán]`:** Gọi `PUT /api/v1/payment/cancel/:id` → chuyển `paymentStatus = failed` và điều hướng tới `/payment/cancel` kèm nút **Thanh toán lại**.
 
 ---
 
@@ -86,7 +87,7 @@
 
 ### Bố cục khung
 
-- Thanh lọc trạng thái (`Tất cả / Chờ duyệt / Hoàn thành / Đã hủy`) + Ô tìm kiếm *(Theo tên Nhà cung cấp hoặc Mã phiếu 24 ký tự)* + nút **`[+ Thêm phiếu nhập mới]`**.
+- Thanh lọc trạng thái (`Tất cả / Chờ duyệt / Hoàn thành / Đã hủy`) + Ô tìm kiếm *(Tìm theo ID phiếu nhập hoặc tên nhà cung cấp)* + nút **`[+ Thêm phiếu nhập]`**.
 - Bảng danh sách hiển thị đầy đủ **Mã phiếu (24 ký tự)**, Nhà cung cấp, Ngày nhập, Tổng tiền, Trạng thái, Hành động (`Xem / Sửa / Duyệt`).
 - Thanh phân trang cuối bảng (`Hiển thị 1–5 trên tổng N kết quả`).
 

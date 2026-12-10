@@ -47,11 +47,11 @@ Content-Type: multipart/form-data
 | HTTP Code | Ý nghĩa | Tình huống điển hình |
 |---|---|---|
 | `200` / `201` | Thành công | Truy vấn / khởi tạo bản ghi hợp lệ |
-| `400` | Bad Request | Sai dữ liệu đầu vào, đặt vượt tồn kho, mã giảm giá hết hạn / chưa đủ giá trị tối thiểu, chuyển trạng thái đơn sai quy tắc |
+| `400` | Bad Request | Sai dữ liệu đầu vào, đặt vượt tồn kho, mã giảm giá hết hạn / chưa đủ giá trị tối thiểu, chuyển trạng thái đơn sai quy tắc, hoặc cổng thanh toán bên thứ ba tạm bảo trì (`code: "MOMO_UNAVAILABLE"`, `fallbackAvailable: true`) |
 | `401` | Unauthorized | Thiếu hoặc hết hạn JWT `accessToken` |
 | `403` | Forbidden | Tài khoản `user` gọi API yêu cầu quyền `admin` |
 | `404` | Not Found | Không tìm thấy ID đơn hàng / sách / phiếu nhập |
-| `502` | Bad Gateway | Cổng thanh toán bên thứ ba tạm bảo trì (ví dụ `MOMO_UNAVAILABLE`, kèm cờ `fallbackAvailable: true`) |
+| `501` | Not Implemented | Endpoint webhook PayOS cũ đã ngưng sử dụng (`/payment/receive-hook`) |
 
 ---
 

@@ -20,7 +20,7 @@ flowchart LR
         UC3["Đăng ký / Đăng nhập<br/>& Gộp giỏ hàng"]
         UC4["Áp Mã giảm giá (Coupon)"]
         UC5["Đặt hàng & Thanh toán<br/>(COD / VietQR / VNPay / MoMo)"]
-        UC6["Theo dõi / Hủy đơn,<br/>Đổi phương thức & Thanh toán lại"]
+        UC6["Theo dõi tiến trình đơn,<br/>Đổi phương thức & Thanh toán lại"]
         UC7["Đánh giá sách<br/>(Đơn đã hoàn thành)"]
     end
 
@@ -55,15 +55,16 @@ flowchart LR
 
 ## 2. Sơ đồ Quy trình Đặt hàng & Thanh toán (Swimlane / BPMN Style)
 
-Mô tả chi tiết luồng nghiệp vụ từ lúc khách bấm **Đặt hàng**, kiểm tra tồn kho nguyên tử (Transaction), áp mã giảm giá, xử lý 3 phương thức thanh toán và cơ chế **User-Confirmed Fallback khi MoMo bảo trì**.
+Mô tả chi tiết luồng nghiệp vụ từ lúc khách bấm **Thanh toán ngay** tại trang Checkout, kiểm tra tồn kho nguyên tử (Transaction), áp mã giảm giá, điều phối **4 phương thức thanh toán độc lập** (`COD`, `VietQR`, `VNPay`, `MoMo`) và hộp thoại hỏi ý kiến người dùng khi cổng MoMo bảo trì.
 
 ```mermaid
 flowchart TD
     subgraph Customer["👤 Khách hàng (Frontend)"]
         A1["Chọn sách & vào Checkout"] --> A2["Nhập địa chỉ, áp Coupon<br/>& chọn Phương thức thanh toán"]
-        A2 --> A3["Bấm Đặt hàng"]
+        A2 --> A3["Bấm 'Thanh toán ngay'"]
         A4["Hiển thị Popup:<br/>MoMo bảo trì -> Hỏi chuyển VietQR?"]
         A5["Trang Quét mã VietQR<br/>& Bấm 'Tôi đã chuyển khoản'"]
+        A7["Trang Kết quả (/payment/return)<br/>Hiển thị đúng tên phương thức"]
         A6["Trang Chi tiết Đơn hàng"]
     end
 
@@ -91,10 +92,10 @@ flowchart TD
 
     B5 -- "COD" --> A6
     B5 -- "PAYOS (VietQR)" --> B9 --> C2 --> A5
-    B5 -- "VNPAY" --> C1 --> B10 --> A6
+    B5 -- "VNPAY" --> C1 --> B10 --> A7 --> A6
     B5 -- "MOMO" --> B6 --> B7
 
-    B7 -- "Có (200 OK)" --> C1 --> B10 --> A6
+    B7 -- "Có (200 OK)" --> C1 --> B10
     B7 -- "Không (403/Timeout)" --> B8 --> A4
 
     A4 -- "Đồng ý chuyển VietQR" --> B9
@@ -138,7 +139,7 @@ sequenceDiagram
     participant DB as MongoDB Atlas
     participant MoMo as MoMo Sandbox API
 
-    User->>FE: Chọn MoMo & bấm "Đặt hàng"
+    User->>FE: Chọn MoMo & bấm "Thanh toán ngay"
     FE->>BE: POST /api/v1/orders
     BE->>DB: Transaction: Trừ tồn kho + Áp Event/Coupon + Tạo Order
     DB-->>BE: Trả về Order (_id, totalAmount)
@@ -168,6 +169,8 @@ sequenceDiagram
 
 ## 5. Sơ đồ Thực thể Liên kết Cốt lõi (Core ERD)
 
+> **Lưu ý thiết kế dữ liệu (MongoDB Schema):** Quan hệ nhiều–nhiều giữa `BOOK` và `AUTHOR` được chuẩn hóa qua bảng trung gian `BOOK_AUTHOR`; chi tiết đơn hàng (`ORDER_DETAIL`) và chi tiết phiếu nhập (`SUPPLY_DETAIL`) tách thành collection riêng để phục vụ thống kê/truy vấn độc lập, trong khi giỏ hàng (`CART`) nhúng mảng `items` trực tiếp để tối ưu tốc độ đọc/ghi phiên mua sắm.
+
 ```mermaid
 erDiagram
     USER ||--o{ ORDER : places
@@ -178,6 +181,10 @@ erDiagram
 
     CATEGORY ||--o{ BOOK : contains
     PUBLISHER ||--o{ BOOK : publishes
+    AUTHOR ||--o{ BOOK_AUTHOR : writes
+    BOOK ||--o{ BOOK_AUTHOR : written_by
+
+    BOOK }o--o{ CART : embedded_in_items
     BOOK ||--o{ ORDER_DETAIL : included_in
     ORDER ||--|{ ORDER_DETAIL : has
     BOOK ||--o{ REVIEW : receives
