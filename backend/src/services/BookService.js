@@ -132,7 +132,6 @@ export async function updateBookService(id, data, files) {
   const populatedBook = await Book.findById(book._id)
     .populate("categoryId", "name")
     .populate("publisherId", "name")
-    .populate("supplierId", "name")
     .lean();
   const authorsRel = await BookAuthor.find({ bookId: book._id }).populate(
     "authorId",
