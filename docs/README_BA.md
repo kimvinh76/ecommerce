@@ -11,7 +11,7 @@ Tài liệu này tổng hợp đường dẫn truy cập hệ thống, hướng 
 | **[01. Đặc tả Yêu cầu Nghiệp vụ (Mini SRS)](./ba-portfolio/01_SRS_USER_STORIES_AC.md)** | Phân quyền người dùng (RBAC), 7 User Story kèm tiêu chí nghiệm thu (AC) và 10 quy tắc xử lý ngoại lệ |
 | **[02. Bộ Sơ đồ Nghiệp vụ và Dữ liệu](./ba-portfolio/02_DIAGRAMS.md)** | Sơ đồ Use Case, luồng đặt hàng và thanh toán, chuyển trạng thái đơn hàng, Sequence Diagram và ERD |
 | **[03. Kịch bản Kiểm thử Nghiệm thu (UAT) và Nhật ký Lỗi](./ba-portfolio/03_UAT_TEST_CASES.md)** | 27 kịch bản kiểm thử UAT kèm 41 ảnh chụp minh chứng thực tế và 12 lỗi phát hiện đã khắc phục |
-| **[04. Đặc tả Giao diện và Ghi chú Nghiệp vụ](./ba-portfolio/04_WIREFRAME_SPEC.md)** | Mô tả bố cục và quy tắc xử lý trên 4 màn hình trọng tâm |
+| **[04. Đặc tả Giao diện và Ghi chú Nghiệp vụ](./ba-portfolio/04_WIREFRAME_SPEC.md)** | Mô tả bố cục, quy tắc xử lý trên 4 màn hình trọng tâm và [bản giao diện trên Figma](https://www.figma.com/design/grfy1Y07sX8PgbgrUKVeDz/Super-Book---Giao-di%E1%BB%87n-H%E1%BB%87-th%E1%BB%91ng--BA-?node-id=0-1&t=QtWAzR0PztmWu0CZ-1) |
 | **[05. Tài liệu Kiểm thử RESTful API](../API_TEST_DOCUMENTATION.md)** | Danh mục 15 nhóm API (`/api/v1/*`), kịch bản kiểm thử theo luồng và file [Postman Collection](../BookStore_API.postman_collection.json) |
 | **[06. Bảng Theo dõi Backlog và UAT trên Trello](https://trello.com/b/y9Xlx3L0/super-book-ba-backlog-uat-tracking)** | Quản lý tiến độ User Story (`US-01` -> `US-10`), trạng thái kiểm thử và xử lý lỗi |
 

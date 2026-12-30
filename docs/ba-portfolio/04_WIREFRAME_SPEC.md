@@ -1,6 +1,7 @@
 # 04. Đặc tả Giao diện và Ghi chú Nghiệp vụ
 
 - **Dự án:** Super Book - Hệ thống bán sách trực tuyến
+- **Bản thiết kế giao diện trên Figma:** [Super Book - Giao diện Hệ thống (BA)](https://www.figma.com/design/grfy1Y07sX8PgbgrUKVeDz/Super-Book---Giao-di%E1%BB%87n-H%E1%BB%87-th%E1%BB%91ng--BA-?node-id=0-1&t=QtWAzR0PztmWu0CZ-1)
 - **Nội dung:** Mô tả bố cục và quy tắc xử lý trên 4 màn hình nghiệp vụ trọng tâm.
 - **Điều hướng:** [Hồ sơ BA](../README_BA.md) | [01. Đặc tả SRS](./01_SRS_USER_STORIES_AC.md) | [02. Sơ đồ nghiệp vụ](./02_DIAGRAMS.md) | [03. Kịch bản kiểm thử UAT](./03_UAT_TEST_CASES.md)
 
