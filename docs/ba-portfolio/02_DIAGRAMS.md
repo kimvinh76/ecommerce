@@ -55,7 +55,7 @@ flowchart LR
 
 ## 2. Sơ đồ Quy trình Đặt hàng và Thanh toán
 
-Mô tả luồng xử lý từ bước khách bấm **Thanh toán ngay** tại trang Checkout, kiểm tra và trừ tồn kho trong MongoDB Transaction, áp dụng khuyến mại, điều phối 4 phương thức thanh toán (`COD`, `VietQR`, `VNPay`, `MoMo`) và xử lý hộp thoại xác nhận khi cổng MoMo không kết nối được.
+Mô tả đầy đủ luồng xử lý từ lúc khách bấm **Thanh toán ngay** tại trang Checkout, kiểm tra và trừ tồn kho trong MongoDB Transaction, điều phối 4 phương thức thanh toán (`COD`, `VietQR`, `VNPay`, `MoMo`), xử lý hộp thoại khi MoMo bảo trì cũng như hai nhánh kết quả thành công (`/payment/return`) và thất bại/hủy (`/payment/cancel` -> đổi cổng thanh toán lại).
 
 ```mermaid
 flowchart TD
@@ -63,9 +63,10 @@ flowchart TD
         A1["Chọn sách & vào trang Checkout"] --> A2["Nhập địa chỉ, áp mã giảm giá<br/>& chọn Phương thức thanh toán"]
         A2 --> A3["Bấm 'Thanh toán ngay'"]
         A4["Hộp thoại thông báo:<br/>MoMo bảo trì - Chuyển sang VietQR?"]
-        A5["Trang Quét mã VietQR<br/>& Bấm 'Tôi đã chuyển khoản'"]
-        A7["Trang Kết quả (/payment/return)<br/>Hiển thị đúng phương thức thanh toán"]
-        A6["Trang Chi tiết Đơn hàng (/orders/id)"]
+        A5["Trang Quét mã VietQR<br/>(/payment/transfer/id)"]
+        A7["Trang Thành công (/payment/return)<br/>Hiển thị đúng phương thức thanh toán"]
+        A8["Trang Thất bại (/payment/cancel)<br/>Nút 'Thanh toán lại'"]
+        A6["Trang Chi tiết Đơn hàng (/orders/id)<br/>Cho phép đổi cổng nếu chưa thanh toán"]
     end
 
     subgraph System["Hệ thống Backend (Order & Payment Service)"]
@@ -74,15 +75,17 @@ flowchart TD
         B3["Trừ tồn kho tức thời,<br/>tính mức giảm sự kiện cao nhất,<br/>áp mã giảm giá & tạo Order"]
         B4["Hủy Transaction &<br/>báo tên sách thiếu hàng"]
         B5{"Phương thức<br/>thanh toán?"}
+        B11["Tạo URL thanh toán VNPay<br/>(ký HMAC-SHA512)"]
         B6["Tạo giao dịch MoMo<br/>(ký HMAC-SHA256)"]
         B7{"Kết nối MoMo<br/>thành công?"}
-        B8["Trả mã MOMO_UNAVAILABLE<br/>fallbackAvailable: true"]
+        B8["Trả mã MOMO_UNAVAILABLE<br/>(fallbackAvailable = true)"]
         B9["Cập nhật paymentMethod = PAYOS<br/>& tạo thông tin mã VietQR"]
         B10["Cập nhật paymentStatus = paid<br/>& purchaseStatus = processing"]
+        B12["Cập nhật paymentStatus = failed<br/>(Giữ đơn pending chờ thanh toán lại 20p)"]
     end
 
     subgraph Gateway["Cổng Thanh toán Bên thứ ba"]
-        C1["Cổng MoMo / VNPay xử lý giao dịch<br/>& gọi Return / IPN Callback"]
+        C1["Cổng VNPay / MoMo xử lý giao dịch<br/>& trả Return / IPN Callback"]
         C2["Dịch vụ img.vietqr.io<br/>tạo ảnh mã QR chuyển khoản"]
     end
 
@@ -92,16 +95,23 @@ flowchart TD
 
     B5 -- "COD" --> A6
     B5 -- "PAYOS (VietQR)" --> B9 --> C2 --> A5
-    B5 -- "VNPAY" --> C1 --> B10 --> A7 --> A6
+    B5 -- "VNPAY" --> B11 --> C1
     B5 -- "MOMO" --> B6 --> B7
 
-    B7 -- "Có (200 OK)" --> C1 --> B10
+    B7 -- "Có (200 OK)" --> C1
     B7 -- "Không (403 / Lỗi mạng)" --> B8 --> A4
 
     A4 -- "Đồng ý chuyển VietQR" --> B9
     A4 -- "Để sau" --> A6
 
-    A5 -- "Xác nhận đã chuyển khoản" --> B10
+    C1 -- "Giao dịch thành công" --> B10
+    C1 -- "Khách hủy / Giao dịch lỗi" --> B12
+
+    A5 -- "Bấm 'Tôi đã chuyển khoản'" --> B10
+    A5 -- "Bấm 'Hủy thanh toán'" --> B12
+
+    B10 --> A7 --> A6
+    B12 --> A8 --> A6
 ```
 
 ---
@@ -112,24 +122,24 @@ Mô tả ma trận chuyển trạng thái hợp lệ (`validTransitions`) trong 
 
 ```mermaid
 stateDiagram-v2
-    [*] --> pending : Tạo đơn thành công (Đã trừ tồn kho trong Transaction)
+    [*] --> pending : Tạo đơn thành công - Đã trừ tồn kho trong Transaction
 
     pending --> processing : Thanh toán online thành công (paid) hoặc Admin duyệt đơn COD
-    pending --> canceled : Admin hủy hoặc quá hạn thanh toán 20p / 24h (Hoàn tồn kho)
+    pending --> canceled : Admin hủy hoặc quá hạn thanh toán 20p / 24h - Hoàn lại tồn kho
 
-    processing --> delivery : Admin chuyển giao vận chuyển
-    processing --> canceled : Admin hủy trước khi giao (Hoàn tồn kho)
+    processing --> delivery : Admin bàn giao vận chuyển
+    processing --> canceled : Admin hủy trước khi giao - Hoàn lại tồn kho
 
-    delivery --> completed : Giao hàng thành công (Mở quyền đánh giá sách)
-    delivery --> canceled : Giao không thành công / hoàn đơn (Hoàn tồn kho)
+    delivery --> completed : Giao hàng thành công - Mở quyền đánh giá sách
+    delivery --> canceled : Giao không thành công / hoàn đơn - Hoàn lại tồn kho
 
-    completed --> [*] : Kết thúc (Khóa chuyển trạng thái)
-    canceled --> [*] : Kết thúc (Từ chối mọi callback thanh toán muộn)
+    completed --> [*] : Kết thúc - Khóa chuyển trạng thái
+    canceled --> [*] : Kết thúc - Từ chối mọi callback thanh toán muộn
 ```
 
 ---
 
-## 4. Sơ đồ Tuần tự (Sequence Diagram) - Luồng Thanh toán MoMo và Chuyển đổi sang VietQR
+## 4. Sơ đồ Tuần tự (Sequence Diagram) - Luồng Thanh toán Trực tuyến (VNPay / MoMo / VietQR)
 
 ```mermaid
 sequenceDiagram
@@ -137,31 +147,44 @@ sequenceDiagram
     participant FE as Frontend (Next.js)
     participant BE as Backend (Express)
     participant DB as MongoDB
-    participant MoMo as MoMo Sandbox API
+    participant GW as Cổng VNPay / MoMo
 
-    User->>FE: Chọn MoMo & bấm "Thanh toán ngay"
+    User->>FE: Chọn phương thức online & bấm "Thanh toán ngay"
     FE->>BE: POST /api/v1/orders
-    BE->>DB: Transaction: Trừ tồn kho + Áp khuyến mại + Lưu Order
-    DB-->>BE: Trả về bản ghi Order
+    BE->>DB: Transaction - Trừ tồn kho + Áp khuyến mại + Lưu Order
+    DB-->>BE: Trả về bản ghi Order (pending, unpaid)
     BE-->>FE: 201 Created (Order)
 
     FE->>BE: POST /api/v1/payment/create/:orderId
-    BE->>MoMo: POST /v2/gateway/api/create (HMAC-SHA256)
 
-    alt Cổng MoMo phản hồi bình thường (200 OK)
-        MoMo-->>BE: Trả về payUrl
-        BE->>DB: Lưu paymentLink, payosOrderId
-        BE-->>FE: 200 OK { paymentUrl }
-        FE-->>User: Chuyển hướng sang cổng thanh toán MoMo
-    else Cổng MoMo bảo trì hoặc chặn kết nối (403 / Timeout)
-        MoMo-->>BE: 403 Forbidden
-        BE-->>FE: 400 { code: "MOMO_UNAVAILABLE", fallbackAvailable: true }
+    alt Chọn cổng VNPay Sandbox
+        BE->>BE: Ký chuỗi tham số HMAC-SHA512 (v2.1.0, UTC+7)
+        BE->>DB: Lưu payosOrderId, paymentLink
+        BE-->>FE: 200 OK (paymentUrl)
+        FE-->>User: Chuyển hướng sang cổng VNPay
+        GW->>BE: GET /api/v1/payment/vnpay-return (vnp_SecureHash)
+        BE->>BE: Đối soát chữ ký HMAC-SHA512
+        BE->>DB: Cập nhật paid + processing (hoặc failed nếu hủy)
+        BE-->>FE: Redirect /payment/return (hoặc /payment/cancel) kèm method=VNPAY
+    else Chọn cổng MoMo Sandbox (khi cổng khả dụng 200 OK)
+        BE->>GW: POST /v2/gateway/api/create (HMAC-SHA256)
+        GW-->>BE: 200 OK (payUrl)
+        BE->>DB: Lưu payosOrderId, paymentLink
+        BE-->>FE: 200 OK (paymentUrl)
+        FE-->>User: Chuyển hướng sang cổng MoMo
+        GW->>BE: GET /api/v1/payment/momo-return
+        BE->>DB: Cập nhật paid + processing (hoặc failed)
+        BE-->>FE: Redirect /payment/return (hoặc /payment/cancel) kèm method=MOMO
+    else Chọn MoMo nhưng cổng bảo trì (403 Forbidden)
+        BE->>GW: POST /v2/gateway/api/create
+        GW-->>BE: 403 Forbidden
+        BE-->>FE: 400 Bad Request (code = MOMO_UNAVAILABLE, fallbackAvailable = true)
         FE-->>User: Hiển thị hộp thoại hỏi ý kiến chuyển sang VietQR
-        User->>FE: Bấm "Chuyển sang VietQR"
-        FE->>BE: POST /api/v1/payment/create/:orderId { fallback: "vietqr" }
-        BE->>DB: Cập nhật paymentMethod = "PAYOS", lưu qrCodeUrl
-        BE-->>FE: 200 OK { qrCodeUrl, bank, transferContent }
-        FE-->>User: Điều hướng tới /payment/transfer/:orderId
+        User->>FE: Xác nhận "Chuyển sang VietQR"
+        FE->>BE: POST /api/v1/payment/create/:orderId (fallback = vietqr)
+        BE->>DB: Đổi paymentMethod = PAYOS & sinh mã VietQR
+        BE-->>FE: 200 OK (qrCodeUrl, bank, transferContent)
+        FE-->>User: Mở trang /payment/transfer/:orderId
     end
 ```
 
@@ -197,4 +220,71 @@ erDiagram
     EVENT }o--o{ BOOK : discounts_products
     EVENT }o--o{ CATEGORY : discounts_categories
     COUPON ||--o{ ORDER : applied_to
+
+    USER {
+        ObjectId _id PK
+        string email
+        string fullName
+        string role
+        boolean isLocked
+    }
+    BOOK {
+        ObjectId _id PK
+        ObjectId categoryId FK
+        ObjectId publisherId FK
+        string name
+        number price
+        number quantity
+        boolean isDeleted
+    }
+    ORDER {
+        ObjectId _id PK
+        ObjectId customerId FK
+        string purchaseStatus
+        string paymentMethod
+        string paymentStatus
+        string couponCode
+        number totalAmount
+        number payosOrderId
+    }
+    ORDER_DETAIL {
+        ObjectId _id PK
+        ObjectId orderId FK
+        ObjectId bookId FK
+        number quantity
+        number price
+    }
+    EVENT {
+        ObjectId _id PK
+        string name
+        string applyType
+        number discountPercent
+        string status
+        date startDate
+        date endDate
+    }
+    COUPON {
+        ObjectId _id PK
+        string code
+        string discountType
+        number discountValue
+        number minOrderValue
+        number maxDiscount
+        number usedCount
+    }
+    SUPPLY_RECEIPT {
+        ObjectId _id PK
+        ObjectId supplierId FK
+        ObjectId adminId FK
+        string purchaseStatus
+        number totalAmount
+    }
+    REVIEW {
+        ObjectId _id PK
+        ObjectId userId FK
+        ObjectId bookId FK
+        ObjectId orderId FK
+        number rating
+        string status
+    }
 ```
