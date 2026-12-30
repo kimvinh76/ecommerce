@@ -1,169 +1,116 @@
-# 📘 01. Mini SRS — Đặc tả Nghiệp vụ, User Stories, Acceptance Criteria & Business Rules
+# 01. Đặc tả Yêu cầu Nghiệp vụ (Mini SRS)
 
-> **Dự án:** Super Book — Nền tảng Thương mại Điện tử Bán Sách  
-> **Vai trò:** Business Analyst (BA)  
-> **Phạm vi tài liệu:** Đặc tả 4 phân hệ nghiệp vụ trọng tâm đã được triển khai thực tế trên hệ thống ([Live Demo](https://ecommerce-1-rkc0.onrender.com)).  
-> ⬅️ Quay lại [Hồ sơ BA (README_BA)](../README_BA.md) | 📐 Xem [Sơ đồ Nghiệp vụ](./02_DIAGRAMS.md) | 🧪 Xem [UAT Test Cases](./03_UAT_TEST_CASES.md) | 🎨 Xem [Wireframe Spec](./04_WIREFRAME_SPEC.md)
+- **Dự án:** Super Book - Hệ thống bán sách trực tuyến
+- **Phạm vi:** Đặc tả phân quyền, User Story, tiêu chí nghiệm thu (AC) và quy tắc nghiệp vụ cho 4 nhóm chức năng chính đã triển khai trên hệ thống ([Demo trực tuyến](https://ecommerce-1-rkc0.onrender.com)).
+- **Điều hướng:** [Hồ sơ BA](../README_BA.md) | [02. Sơ đồ nghiệp vụ](./02_DIAGRAMS.md) | [03. Kịch bản kiểm thử UAT](./03_UAT_TEST_CASES.md) | [04. Đặc tả giao diện](./04_WIREFRAME_SPEC.md)
 
 ---
 
-## 1. Tổng quan & Phân quyền Người dùng (Personas & RBAC)
+## 1. Nhóm người dùng và Phân quyền (RBAC)
 
-| Vai trò (Persona) | Mô tả | Quyền hạn chính (RBAC) |
+| Nhóm người dùng | Mô tả | Quyền hạn trong hệ thống |
 |---|---|---|
-| **Guest (Khách vãng lai)** | Người dùng chưa đăng nhập (`guestSessionId`) | Xem danh mục/chi tiết sách, tìm kiếm/lọc, thêm/sửa/xóa giỏ hàng tạm, đăng ký/đăng nhập (tự động gộp giỏ hàng). |
-| **Customer (Khách hàng)** | Tài khoản đã xác thực JWT (`role: user`) | Quản lý sổ địa chỉ, áp mã giảm giá, đặt hàng (COD / VietQR / VNPay / MoMo), đổi phương thức & thanh toán lại đơn lỗi, theo dõi/hủy đơn, viết đánh giá cho đơn `completed`. |
-| **Admin (Quản trị viên)** | Quản trị vận hành (`role: admin`) | Toàn quyền Admin Dashboard: quản lý Sách, Danh mục, Tác giả, NXB, Nhà cung cấp, Phiếu nhập hàng, Sự kiện khuyến mại, Mã giảm giá, Đơn hàng, Kiểm duyệt Đánh giá, Thống kê doanh thu. |
+| **Khách vãng lai** | Người dùng chưa đăng nhập (định danh qua `guestSessionId`) | Xem danh mục và chi tiết sách, tìm kiếm, lọc theo giá/thể loại, thêm/sửa/xóa sản phẩm trong giỏ hàng tạm, đăng ký và đăng nhập (tự động gộp giỏ hàng tạm vào tài khoản). |
+| **Khách hàng** | Tài khoản đã đăng nhập xác thực JWT (`role: user`) | Quản lý sổ địa chỉ, áp mã giảm giá, đặt hàng (COD / VietQR / VNPay / MoMo), hủy phiên thanh toán trực tuyến, đổi phương thức và thanh toán lại cho đơn `unpaid` hoặc `failed`, theo dõi tiến trình đơn hàng, đánh giá sản phẩm cho đơn đã `completed`. |
+| **Quản trị viên** | Tài khoản vận hành cửa hàng (`role: admin`) | Quản lý Sách, Danh mục, Tác giả, Nhà xuất bản, Nhà cung cấp, Phiếu nhập hàng, Sự kiện giảm giá, Mã giảm giá, xử lý/hủy Đơn hàng, kiểm duyệt Đánh giá và xem báo cáo Thống kê. |
 
 ---
 
-## 2. User Stories & Acceptance Criteria (Chuẩn `Given – When – Then`)
+## 2. Danh sách User Story và Tiêu chí Nghiệm thu (AC)
 
-### EPIC 1: Giỏ hàng, Đặt hàng & Thanh toán đa phương thức
+### Nhóm 1: Giỏ hàng, Đặt hàng và Thanh toán
 
-#### US-01: Đồng bộ giỏ hàng Khách vãng lai & Thành viên
-> **As a** Guest / Customer,  
-> **I want** my shopping cart to persist across login and automatically reflect active promotional prices and product availability,  
-> **So that** I never lose selected books or pay outdated prices.
-
-**Acceptance Criteria (AC):**
-- **AC-01.1 (Guest → Member Merge):**  
-  - **Given** khách vãng lai đã thêm sách vào giỏ (`guestSessionId`),  
-  - **When** khách đăng nhập vào tài khoản thành viên,  
-  - **Then** hệ thống tự động gộp các sản phẩm từ giỏ tạm vào giỏ tài khoản và tính lại `totalQuantity`, `totalPrice`.
-- **AC-01.2 (Soft-deleted Product Handling):**  
-  - **Given** một cuốn sách trong giỏ hàng vừa bị Admin xóa mềm (`isDeleted = true`),  
-  - **When** khách hàng mở giỏ hàng hoặc tiến hành thanh toán,  
-  - **Then** hệ thống tự động loại bỏ sách đã xóa khỏi giỏ và cập nhật lại tổng tiền.
-- **AC-01.3 (Price Consistency):**  
-  - **Given** sách đang nằm trong sự kiện khuyến mại `active`,  
-  - **When** hàm `syncCartPricing` chạy ở Giỏ hàng → Checkout → Tạo đơn (`OrderService`),  
-  - **Then** đơn giá phải đồng nhất 100% theo `getEffectiveBookPrice()`.
+#### US-01: Đồng bộ giỏ hàng giữa khách vãng lai và tài khoản thành viên
+- **Mô tả:** Là khách hàng, tôi muốn các sản phẩm đã chọn khi chưa đăng nhập được gộp tự động vào giỏ hàng tài khoản sau khi đăng nhập, đồng thời giá bán và tình trạng sách luôn được cập nhật mới nhất để không phải chọn lại hay thanh toán sai giá.
+- **Tiêu chí nghiệm thu:**
+  - **AC-01.1 (Gộp giỏ hàng khi đăng nhập):** Khi khách vãng lai đã có sách trong giỏ tạm (`guestSessionId`) và thực hiện đăng nhập thành công, hệ thống gộp danh sách sách vào giỏ của tài khoản (cộng dồn số lượng nếu trùng đầu sách), xóa phiên giỏ tạm và tính lại `totalQuantity`, `totalPrice`.
+  - **AC-01.2 (Loại bỏ sách đã bị xóa mềm):** Nếu một cuốn sách trong giỏ vừa bị Quản trị viên xóa mềm (`isDeleted = true`), khi khách tải lại Giỏ hàng hoặc vào trang Thanh toán, hệ thống tự động loại sách đó khỏi giỏ và tính lại tổng tiền.
+  - **AC-01.3 (Đồng nhất giá khuyến mại):** Khi sách đang thuộc sự kiện giảm giá còn hiệu lực, hàm `syncCartPricing` và `getEffectiveBookPrice` phải trả về cùng một mức giá thống nhất ở cả trang Giỏ hàng, trang Thanh toán và khi tạo bản ghi `Order`.
 
 ---
 
-#### US-02: Đặt hàng với Kiểm soát Tồn kho Tức thời (Atomic Stock) & 4 Phương thức Thanh toán
-> **As a** Customer,  
-> **I want** to place an order choosing between COD, VietQR Bank Transfer, VNPay, or MoMo Wallet with guaranteed stock availability,  
-> **So that** my books are reserved immediately without overselling.
-
-**Acceptance Criteria (AC):**
-- **AC-02.1 (Atomic Inventory Deduction — MongoDB Transaction):**  
-  - **Given** sách có tồn kho `quantity >= số lượng đặt`,  
-  - **When** khách bấm "Đặt hàng",  
-  - **Then** hệ thống khởi tạo MongoDB Transaction: trừ tồn kho tức thời, tạo `Order` + `OrderDetail`, tăng `usedCount` của Coupon (nếu có), tự động lưu địa chỉ mới nếu chưa có trong sổ địa chỉ, sau đó `commitTransaction()`.
-- **AC-02.2 (Insufficient Stock Rollback):**  
-  - **Given** 1 trong các sách trong đơn không đủ tồn kho (`quantity < số lượng đặt`),  
-  - **When** khách bấm "Đặt hàng",  
-  - **Then** toàn bộ Transaction bị `abortTransaction()`, không tạo đơn rác, không trừ kho sách khác, và hiển thị thông báo: `Sách "<tên sách>" không đủ hàng`.
-- **AC-02.3 (4 Payment Methods):**  
-  - **Given** khách đang ở màn hình Checkout,  
-  - **When** chọn phương thức thanh toán:  
-    - `COD`: Tạo đơn → chuyển thẳng tới `/orders/[id]` với thông báo đặt hàng thành công.  
-    - `PAYOS` (VietQR): Tạo đơn → gọi `/api/v1/payment/create/:id` → chuyển tới `/payment/transfer/[id]` hiển thị mã QR động (`img.vietqr.io`) kèm nội dung `SUPERBOOK-<code>`.  
-    - `VNPAY`: Tạo đơn → ký HMAC-SHA512 (v2.1.0, `UTC+7`) → chuyển hướng tới cổng VNPay Sandbox (`sandbox.vnpayment.vn`), nhận callback xác thực chữ ký tại `/vnpay-return` & `/vnpay-ipn`.  
-    - `MOMO`: Tạo đơn → gọi MoMo Sandbox API ký HMAC-SHA256 → chuyển hướng tới `payUrl` của MoMo.
+#### US-02: Đặt hàng kiểm soát tồn kho tức thời và hỗ trợ 4 phương thức thanh toán
+- **Mô tả:** Là khách hàng, tôi muốn đặt mua sách qua một trong 4 phương thức (COD, chuyển khoản VietQR, VNPay, ví MoMo) và được giữ hàng ngay khi đặt thành công để tránh tình trạng đặt xong mới báo hết sách.
+- **Tiêu chí nghiệm thu:**
+  - **AC-02.1 (Trừ tồn kho trong MongoDB Transaction):** Khi tất cả sách trong đơn đều đủ số lượng tồn (`quantity >= số lượng đặt`) và khách bấm **"Thanh toán ngay"**, hệ thống mở Transaction thực hiện đồng thời: trừ tồn kho từng sách, lưu `Order` và `OrderDetail`, tăng `usedCount` của mã giảm giá (nếu có), lưu địa chỉ nhận hàng mới vào sổ địa chỉ (nếu chưa có), sau đó xác nhận Transaction.
+  - **AC-02.2 (Hủy giao dịch khi thiếu tồn kho):** Nếu bất kỳ cuốn sách nào trong đơn có tồn kho nhỏ hơn số lượng đặt tại thời điểm bấm **"Thanh toán ngay"**, hệ thống hủy toàn bộ Transaction (`abortTransaction`), không tạo đơn hàng, giữ nguyên tồn kho các sách còn lại và trả thông báo: `Sách "<tên sách>" không đủ hàng`.
+  - **AC-02.3 (Điều hướng theo phương thức thanh toán):**
+    - `COD`: Tạo đơn ở trạng thái `pending / unpaid` và chuyển tới trang chi tiết đơn `/orders/[id]`.
+    - `PAYOS` (Chuyển khoản VietQR): Tạo đơn, sinh mã QR động qua `img.vietqr.io` kèm nội dung `SUPERBOOK-<mã>` và chuyển tới `/payment/transfer/[id]`.
+    - `VNPAY`: Tạo đơn, ký chuỗi tham số bằng `HMAC-SHA512` (chuẩn v2.1.0, múi giờ `UTC+7`), chuyển hướng sang cổng `sandbox.vnpayment.vn` và đối soát chữ ký khi nhận phản hồi tại `/vnpay-return` và `/vnpay-ipn`.
+    - `MOMO`: Tạo đơn, ký `HMAC-SHA256` gọi API MoMo Sandbox và chuyển hướng khách sang đường dẫn `payUrl`.
 
 ---
 
-#### US-03: Xử lý Ngoại lệ Cổng MoMo Bảo trì (User-Confirmed Fallback) & Thanh toán lại
-> **As a** Customer,  
-> **I want** a clear option to switch to VietQR if MoMo is temporarily unavailable, and the ability to retry failed payments,  
-> **So that** my checkout experience is never dead-ended by a third-party outage.
-
-**Acceptance Criteria (AC):**
-- **AC-03.1 (No Silent Redirect — User Consent Dialog):**  
-  - **Given** khách chọn thanh toán MoMo nhưng cổng MoMo không khả dụng (VD: HTTP 403/5xx/timeout),  
-  - **When** Backend trả về `code: "MOMO_UNAVAILABLE"` và `fallbackAvailable: true`,  
-  - **Then** Frontend hiển thị hộp thoại xác nhận: *"Cổng MoMo đang tạm bảo trì. Bạn có muốn chuyển sang Chuyển khoản ngân hàng (VietQR)?"*  
-    - Nếu khách chọn **"Chuyển sang VietQR"**: gửi `POST /payment/create/:id` kèm `{ fallback: "vietqr" }` → Backend chuyển `order.paymentMethod = "PAYOS"` và điều hướng tới `/payment/transfer/[id]`.  
-    - Nếu khách chọn **"Để sau (Xem đơn hàng)"**: điều hướng tới `/orders/[id]` ở trạng thái `pending / unpaid`.
-- **AC-03.2 (Canceled Order Callback Guard):**  
-  - **Given** đơn hàng đã chuyển sang trạng thái `canceled`,  
-  - **When** nhận được callback thanh toán thành công muộn từ MoMo,  
-  - **Then** hệ thống từ chối chuyển sang `paid`, giữ nguyên trạng thái hủy và trả lý do `ORDER_CANCELED`.
-- **AC-03.3 (Switch Payment Method & Retry for Unpaid/Failed Order):**  
-  - **Given** đơn hàng có `paymentStatus` là `"unpaid"` hoặc `"failed"` và chưa bị hủy,  
-  - **When** khách chọn phương thức thanh toán online khác (`VietQR` / `VNPay` / `MoMo`) trên trang chi tiết đơn và bấm "Thanh toán ngay" / "Thanh toán lại",  
-  - **Then** Backend cập nhật `paymentMethod` mới, sinh mã giao dịch mới (`forceNewOrderId = true`) và điều hướng tới cổng thanh toán tương ứng.
+#### US-03: Xử lý khi cổng MoMo bảo trì và đổi phương thức thanh toán lại
+- **Mô tả:** Là khách hàng, tôi muốn được hỏi ý kiến chuyển sang chuyển khoản VietQR khi cổng MoMo tạm bảo trì, hoặc có thể tự chọn lại cổng thanh toán khác trong trang chi tiết đơn hàng để hoàn tất đơn mà không phải đặt lại từ đầu.
+- **Tiêu chí nghiệm thu:**
+  - **AC-03.1 (Hộp thoại xác nhận khi MoMo lỗi kết nối):** Khi khách chọn MoMo nhưng cổng MoMo không phản hồi hoặc trả lỗi `403`, Backend trả mã `MOMO_UNAVAILABLE` (`fallbackAvailable: true`). Giao diện hiển thị hộp thoại hỏi khách có muốn chuyển sang Chuyển khoản ngân hàng (VietQR) hay không (không tự ý đổi ngầm):
+    - Nếu khách đồng ý: gửi `POST /payment/create/:id` với `{ fallback: "vietqr" }`, cập nhật `paymentMethod = "PAYOS"` và mở trang `/payment/transfer/[id]`.
+    - Nếu khách bấm để sau / đóng: giữ đơn ở trạng thái `pending / unpaid` và mở trang `/orders/[id]`.
+  - **AC-03.2 (Chặn callback thanh toán muộn cho đơn đã hủy):** Nếu đơn hàng đã ở trạng thái `canceled` nhưng hệ thống nhận được callback/IPN báo thanh toán thành công muộn từ cổng thanh toán (`MoMo` hoặc `VNPay`), hệ thống không cập nhật đơn sang `paid`, giữ nguyên trạng thái hủy và trả mã lý do `ORDER_CANCELED`.
+  - **AC-03.3 (Đổi cổng và thanh toán lại):** Với đơn hàng trực tuyến đang ở `unpaid` hoặc `failed` và chưa bị hủy, khách có thể chọn lại một trong 3 cổng (`VietQR`, `VNPay`, `MoMo`) ngay trên trang `/orders/[id]` và bấm thanh toán lại; Backend cập nhật `paymentMethod` mới, cấp mã giao dịch mới và chuyển tới cổng tương ứng.
 
 ---
 
-### EPIC 2: Khuyến mại Đa tầng (Events) & Mã giảm giá (Coupons)
+### Nhóm 2: Sự kiện Giảm giá và Mã giảm giá (Coupon)
 
-#### US-04: Quản lý Sự kiện Khuyến mại 3 Phạm vi & Tự động chọn Mức giảm Cao nhất
-> **As an** Admin,  
-> **I want** to create promotional events by Store-wide, Category, or Specific Books with automatic best-price calculation,  
-> **So that** marketing campaigns are flexible and customers always receive the best applicable discount.
-
-**Acceptance Criteria (AC):**
-- **AC-04.1 (Scope Selection):**  
-  - **Given** Admin tạo hoặc sửa sự kiện,  
-  - **When** chọn `applyType`:  
-    - `all`: áp dụng toàn bộ cửa hàng (`bookIds = []`, `categoryIds = []`).  
-    - `categories`: lưu chính xác mảng `categoryIds` đã chọn.  
-    - `products`: lưu chính xác mảng `bookIds` đã chọn.
-- **AC-04.2 (Conflict Resolution — Highest Discount Wins):**  
-  - **Given** 1 cuốn sách cùng lúc thuộc Sự kiện A (`all`, giảm 10%) và Sự kiện B (`categories`, giảm 25%) đều đang `active` và trong hạn `startDate <= now <= endDate`,  
-  - **When** hệ thống tính giá bán (`getBestEventForBook`),  
-  - **Then** hệ thống tự động chọn mức giảm cao nhất (**25%**) và làm tròn xuống `Math.floor(price * (1 - 25/100))`.
+#### US-04: Quản lý sự kiện giảm giá theo 3 phạm vi và tự chọn mức giảm tốt nhất
+- **Mô tả:** Là quản trị viên, tôi muốn tạo sự kiện giảm giá theo toàn cửa hàng, theo danh mục hoặc theo từng đầu sách cụ thể; khi một cuốn sách thuộc nhiều sự kiện cùng lúc thì hệ thống tự chọn mức giảm cao nhất cho khách.
+- **Tiêu chí nghiệm thu:**
+  - **AC-04.1 (Phạm vi áp dụng và chuẩn hóa thời gian):** Tên sự kiện là duy nhất (`unique`), mức giảm `discountPercent` từ `1` đến `100%`, ngày bắt đầu và kết thúc được chuẩn hóa theo múi giờ Việt Nam (`UTC+7`, từ `00:00:00` đến `23:59:59.999`). Khi chọn `applyType`:
+    - `all`: xóa rỗng `bookIds` và `categoryIds`, áp dụng toàn sàn.
+    - `categories`: lưu danh sách `categoryIds` được chọn và xóa rỗng `bookIds`.
+    - `products`: lưu danh sách `bookIds` được chọn và xóa rỗng `categoryIds`.
+  - **AC-04.2 (Xử lý trùng nhiều sự kiện đang hoạt động):** Nếu một cuốn sách đồng thời thỏa điều kiện của nhiều sự kiện `active` trong hạn hiệu lực (ví dụ một sự kiện toàn sàn giảm 10% và một sự kiện theo sách giảm 25%), hàm `getBestEventForBook` chỉ áp dụng mức giảm cao nhất (25%), giá sau giảm làm tròn xuống `Math.floor(price * (1 - 25/100))`.
 
 ---
 
-#### US-05: Áp dụng Mã giảm giá (Coupon) tại Checkout
-> **As a** Customer,  
-> **I want** to apply a valid coupon code on top of my cart subtotal,  
-> **So that** I can see the exact discount before confirming my order.
-
-**Acceptance Criteria (AC):**
-- **AC-05.1 (Validation Rules):**  
-  - Hệ thống chuẩn hóa mã (`trim().toUpperCase()`) và kiểm tra lần lượt:
-    1. Mã tồn tại và `isActive === true`.
-    2. `startDate <= now <= endDate`.
-    3. Nếu `usageLimit > 0`: phải thỏa `usedCount < usageLimit`.
-    4. `subtotal >= minOrderValue`.
-- **AC-05.2 (Discount Cap):**  
-  - Nếu `discountType === "percent"`: `discount = Math.floor(subtotal * discountValue / 100)`, giới hạn tối đa bởi `maxDiscount` (nếu `maxDiscount > 0`).  
-  - Tổng giảm giá không bao giờ vượt quá `subtotal` (`totalAmount = Math.max(0, subtotal - discount)`).
+#### US-05: Kiểm tra và áp dụng mã giảm giá (Coupon) khi thanh toán
+- **Mô tả:** Là khách hàng, tôi muốn nhập mã giảm giá tại trang Thanh toán và biết ngay số tiền được khấu trừ hoặc lý do mã không hợp lệ trước khi chốt đơn.
+- **Tiêu chí nghiệm thu:**
+  - **AC-05.1 (Thứ tự kiểm tra điều kiện):** Mã nhập vào được cắt khoảng trắng và đổi sang chữ in hoa (`trim().toUpperCase()`), kiểm tra lần lượt:
+    1. Mã có tồn tại và đang bật (`isActive === true`).
+    2. Thời điểm hiện tại nằm trong khoảng `startDate <= now <= endDate`.
+    3. Nếu có giới hạn lượt dùng (`usageLimit > 0`) thì `usedCount < usageLimit`.
+    4. Tạm tính đơn hàng đạt mức tối thiểu (`subtotal >= minOrderValue`).
+  - **AC-05.2 (Tính mức giảm và giới hạn trần):**
+    - Loại phần trăm (`discountType === "percent"`): `discount = Math.floor(subtotal * discountValue / 100)`.
+    - Loại số tiền cố định (`discountType === "fixed"`): `discount = Math.floor(discountValue)`.
+    - Nếu có cấu hình trần giảm tối đa (`maxDiscount > 0`), số tiền giảm không vượt quá `maxDiscount` và không vượt quá `subtotal` (`totalAmount = Math.max(0, subtotal - discount)`).
 
 ---
 
-### EPIC 3: Quản lý Kho, Phiếu nhập hàng & Đánh giá Sản phẩm
+### Nhóm 3: Nhập kho và Đánh giá Sản phẩm
 
-#### US-06: Quản lý Phiếu nhập hàng (Supply Receipts)
-> **As an** Admin,  
-> **I want** to create, search, and approve supply receipts with edit-locking after processing,  
-> **So that** book inventory quantities remain auditable and error-free.
-
-**Acceptance Criteria (AC):**
-- **AC-06.1 (Initial Status & Validation):** Phiếu nhập mới luôn khởi tạo ở trạng thái `pending`; mỗi dòng chi tiết phải có `quantity > 0` và `importPrice > 0`.
-- **AC-06.2 (Edit Lock):** Chỉ cho phép chỉnh sửa phiếu khi `purchaseStatus === "pending"`; phiếu đã `completed` hoặc `canceled` bị khóa ở chế độ chỉ xem (read-only).
-- **AC-06.3 (Search & Traceability):** Hỗ trợ tìm kiếm debounced (500ms) theo **tên nhà cung cấp** (`$regex`, không phân biệt hoa thường) hoặc **mã phiếu ObjectId 24 ký tự**; hiển thị đầy đủ ID 24 ký tự trên giao diện để Admin copy/tra cứu.
+#### US-06: Quản lý phiếu nhập hàng và khóa sửa sau khi hoàn tất
+- **Mô tả:** Là quản trị viên, tôi muốn tạo, tra cứu và xác nhận phiếu nhập sách từ nhà cung cấp, đồng thời khóa chỉnh sửa các phiếu đã hoàn tất hoặc đã hủy để số liệu tồn kho không bị sai lệch.
+- **Tiêu chí nghiệm thu:**
+  - **AC-06.1 (Khởi tạo và kiểm tra dữ liệu):** Phiếu nhập mới luôn bắt đầu ở trạng thái `pending`; mỗi dòng sách nhập bắt buộc có `quantity > 0` và `importPrice > 0`. Khi chuyển phiếu sang `completed`, tồn kho của từng đầu sách được cộng tăng tương ứng.
+  - **AC-06.2 (Khóa chỉnh sửa):** Chỉ cho phép sửa chi tiết phiếu khi `purchaseStatus === "pending"`. Phiếu đã ở trạng thái `completed` hoặc `canceled` chuyển sang chế độ chỉ xem ở cả giao diện lẫn tầng xử lý Backend.
+  - **AC-06.3 (Tra cứu phiếu nhập):** Hỗ trợ tìm kiếm có độ trễ 500ms (debounce) theo tên nhà cung cấp (không phân biệt hoa thường) hoặc khớp chính xác theo mã phiếu `ObjectId` 24 ký tự; bảng danh sách hiển thị đầy đủ mã 24 ký tự để tiện sao chép đối chiếu.
 
 ---
 
-#### US-07: Đánh giá Sản phẩm (Reviews) & Kiểm duyệt
-> **As a** Customer / Admin,  
-> **I want** verified buyers to submit star ratings with images and Admins to moderate them,  
-> **So that** product reviews are trustworthy and free of spam.
-
-**Acceptance Criteria (AC):**
-- **AC-07.1 (Verified Purchase Only):** Chỉ cho phép tạo đánh giá (`rating` từ `1` đến `5`, kèm ảnh upload Cloudinary) cho sách thuộc đơn hàng có `purchaseStatus === "completed"`.
-- **AC-07.2 (Moderation Workflow):** Admin có thể chuyển trạng thái đánh giá giữa `pending`, `approved` (hiển thị công khai) và `hidden` (ẩn kèm `moderationNote`).
+#### US-07: Đánh giá sách sau khi mua và kiểm duyệt đánh giá
+- **Mô tả:** Là khách hàng đã nhận hàng thành công, tôi muốn gửi đánh giá số sao kèm hình ảnh thực tế cho sách đã mua; là quản trị viên, tôi muốn duyệt hoặc ẩn các đánh giá vi phạm trước khi hiển thị công khai.
+- **Tiêu chí nghiệm thu:**
+  - **AC-07.1 (Ràng buộc khách đã mua hàng):** Chỉ tài khoản có đơn hàng chứa cuốn sách đó ở trạng thái `purchaseStatus === "completed"` mới được phép gửi đánh giá (`rating` từ `1` đến `5`, tải tối đa 6 ảnh lên Cloudinary).
+  - **AC-07.2 (Kiểm duyệt của Quản trị viên):** Quản trị viên có thể lọc và chuyển trạng thái đánh giá giữa `pending`, `approved` (hiển thị ngoài trang chi tiết sách) và `hidden` (ẩn khỏi trang sách kèm ghi chú lý do `moderationNote`).
 
 ---
 
-## 3. Bảng Quy tắc Nghiệp vụ & Xử lý Ngoại lệ (Business Rules & Edge Cases)
+## 3. Tổng hợp Quy tắc Nghiệp vụ và Xử lý Ngoại lệ
 
-| Mã BR | Phân hệ | Quy tắc Nghiệp vụ / Ngoại lệ (Edge Case) | Cách hệ thống xử lý |
+| Mã quy tắc | Phân hệ | Tình huống / Ràng buộc nghiệp vụ | Cách xử lý trong hệ thống |
 |---|---|---|---|
-| **BR-01** | Đơn hàng | Chuyển trạng thái đơn hàng không hợp lệ (vd: `completed` → `canceled` hoặc `pending` → `completed`) | Chặn tuyệt đối qua bảng `validTransitions` trong `OrderService.js`, trả lỗi nghiệp vụ. |
-| **BR-02** | Tồn kho | Hủy đơn hàng (thủ công hoặc tự động hủy quá hạn `20 phút` với `failed` / `24 giờ` với `unpaid`) | Tự động gọi `updateOrderService` trong MongoDB Transaction để hoàn lại (`$inc: { quantity: +item.quantity }`) toàn bộ số lượng sách. |
-| **BR-03** | Tồn kho | 2 khách cùng đặt cuốn sách cuối cùng tại cùng thời điểm | Truy vấn nguyên tử `{ _id, quantity: { $gte: qty } }` trong Transaction → chỉ 1 người thành công, người còn lại nhận thông báo hết hàng. |
-| **BR-04** | Khuyến mại | 1 sách nằm trong nhiều sự kiện `active` cùng lúc | Tự động áp **1 sự kiện có `%` giảm cao nhất** (không cộng dồn % để tránh lỗ). |
-| **BR-05** | Mã giảm giá | Mã giảm giá `%` ra số tiền lớn hơn `maxDiscount` hoặc lớn hơn tổng đơn | Giới hạn tối đa bằng `Math.min(discount, maxDiscount, subtotal)`, đảm bảo `totalAmount >= 0`. |
-| **BR-06** | Thanh toán | Cổng MoMo Sandbox bị lỗi `403` / bảo trì trên môi trường deploy | Trả `MOMO_UNAVAILABLE`, hiển thị popup cho khách chủ động chuyển sang **VietQR** thay vì báo lỗi kỹ thuật hoặc tự ý chuyển trang. |
-| **BR-07** | Thanh toán | Đơn đã bị hủy (`canceled`) nhưng nhận callback thanh toán thành công muộn | Chặn cập nhật `paid`, ghi log cảnh báo và trả về trạng thái `FAILED` với mã `ORDER_CANCELED`. |
-| **BR-08** | Giỏ hàng | Admin xóa mềm sách (`isDeleted`) khi sách đang nằm trong giỏ của khách | Tự động loại bỏ sản phẩm khỏi giỏ hàng và tính lại tổng tiền trước khi thanh toán. |
-| **BR-09** | Phiếu nhập | Admin cố sửa phiếu nhập đã hoàn thành (`completed`) | Khóa chỉnh sửa ở cả giao diện (read-only) lẫn dịch vụ Backend để bảo toàn lịch sử nhập kho. |
-| **BR-10** | Đánh giá | Khách chưa mua hàng hoặc đơn chưa `completed` cố gửi API đánh giá | Backend kiểm tra `ELIGIBLE_ORDER_STATUSES = ['completed']` và từ chối yêu cầu. |
+| **BR-01** | Đơn hàng | Chuyển trạng thái đơn hàng sai trình tự (ví dụ từ `completed` sang `canceled`, hoặc từ `pending` nhảy thẳng lên `completed`) | Kiểm tra qua bảng `validTransitions` trong `OrderService.js`; ẩn tùy chọn trên giao diện Admin và từ chối yêu cầu ở API. |
+| **BR-02** | Tồn kho | Hủy đơn hàng (do Admin hủy thủ công, hoặc tiến trình `autoCancelOrders` quét mỗi 30 giây tự hủy đơn trực tuyến `VietQR / VNPay / MoMo` đang ở `pending` sau 20 phút nếu `failed`, sau 24 giờ nếu `unpaid` - không áp dụng cho đơn `COD`) | Gọi `updateOrderService` trong MongoDB Transaction để cộng hoàn lại (`$inc: { quantity: +item.quantity }`) số lượng từng đầu sách vào kho. |
+| **BR-03** | Tồn kho | Hai khách hàng cùng bấm đặt mua những cuốn cuối cùng trong kho tại cùng một thời điểm | Điều kiện trừ kho nguyên tử `{ _id, quantity: { $gte: qty } }` trong Transaction chỉ cho phép đơn đến trước thành công, đơn còn lại được rollback và báo thiếu hàng. |
+| **BR-04** | Khuyến mại | Một cuốn sách nằm trong nhiều sự kiện giảm giá đang `active` cùng lúc | Chỉ áp dụng một sự kiện có phần trăm giảm giá cao nhất, không cộng dồn nhiều sự kiện. |
+| **BR-05** | Mã giảm giá | Mức giảm theo phần trăm vượt quá `maxDiscount` hoặc số tiền giảm lớn hơn tổng tiền sách | Giới hạn mức giảm theo `Math.min(discount, maxDiscount, subtotal)`, đảm bảo tổng thanh toán không âm. |
+| **BR-06** | Thanh toán | Cổng MoMo Sandbox trả lỗi `403` trên môi trường deploy Render | Trả mã lỗi `MOMO_UNAVAILABLE`, hiển thị hộp thoại để khách chọn chuyển sang VietQR hoặc quay về chi tiết đơn đổi cổng khác. |
+| **BR-07** | Thanh toán | Đơn hàng đã bị hủy (`canceled`) nhưng nhận được callback/IPN báo thanh toán thành công đến muộn | Giữ nguyên trạng thái `canceled`, không chuyển sang `paid`, ghi nhận log cảnh báo và trả mã `ORDER_CANCELED`. |
+| **BR-08** | Giỏ hàng | Quản trị viên xóa mềm sách (`isDeleted = true`) khi sách đang nằm trong giỏ của khách | Tự động lọc bỏ sản phẩm đã xóa khỏi giỏ hàng và cập nhật lại tổng tiền. |
+| **BR-09** | Phiếu nhập | Quản trị viên mở phiếu nhập đã `completed` hoặc `canceled` để sửa số lượng/giá nhập | Giao diện khóa toàn bộ ô nhập (chỉ xem) và Backend chặn thao tác cập nhật để giữ nguyên lịch sử nhập kho. |
+| **BR-10** | Đánh giá | Tài khoản chưa mua sách hoặc đơn hàng chưa ở trạng thái `completed` gọi API tạo đánh giá | Backend kiểm tra điều kiện `ELIGIBLE_ORDER_STATUSES = ['completed']` và từ chối lưu đánh giá. |

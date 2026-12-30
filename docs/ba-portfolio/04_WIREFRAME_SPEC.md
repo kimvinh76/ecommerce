@@ -1,96 +1,86 @@
-# 🎨 04. Đặc tả Giao diện & Chú thích Nghiệp vụ (Wireframe Spec)
+# 04. Đặc tả Giao diện và Ghi chú Nghiệp vụ
 
-> **Dự án:** Super Book — Nền tảng Thương mại Điện tử Bán Sách  
-> ⬅️ Quay lại [Hồ sơ BA (README_BA)](../README_BA.md) | 📘 Xem [SRS & AC](./01_SRS_USER_STORIES_AC.md) | 📐 Xem [Sơ đồ Nghiệp vụ](./02_DIAGRAMS.md)
+- **Dự án:** Super Book - Hệ thống bán sách trực tuyến
+- **Nội dung:** Mô tả bố cục và quy tắc xử lý trên 4 màn hình nghiệp vụ trọng tâm.
+- **Điều hướng:** [Hồ sơ BA](../README_BA.md) | [01. Đặc tả SRS](./01_SRS_USER_STORIES_AC.md) | [02. Sơ đồ nghiệp vụ](./02_DIAGRAMS.md) | [03. Kịch bản kiểm thử UAT](./03_UAT_TEST_CASES.md)
 
 ---
 
-## Màn hình 1: Trang Thanh toán (Checkout — `/orders`)
+## Màn hình 1: Trang Thanh toán Đơn hàng (`/orders`)
 
-### Bố cục khung (Layout 2 cột: Trái 65% — Phải 35%)
-
+### Bố cục hiển thị (2 cột: cột trái 65%, cột phải 35%)
 - **Cột trái:**
-  - **Khối ① — Địa chỉ nhận hàng:** Dropdown chọn địa chỉ đã lưu + ô nhập Họ tên, SĐT, Địa chỉ chi tiết.
-  - **Khối ② — Danh sách sách đặt mua:** Ảnh nhỏ, Tên sách, Số lượng, Đơn giá *(đã áp mức giảm Event cao nhất)*, Thành tiền.
-  - **Khối ③ — Phương thức thanh toán (4 Radio Card):**
-    - `( )` Thanh toán khi nhận hàng (COD)
-    - `(●)` Chuyển khoản ngân hàng (VietQR)
-    - `( )` Cổng thanh toán VNPay
-    - `( )` Ví điện tử MoMo
+  - **Khối Địa chỉ nhận hàng:** Cho phép chọn từ sổ địa chỉ đã lưu hoặc thêm địa chỉ mới (Họ tên, Số điện thoại, Địa chỉ chi tiết).
+  - **Khối Chi tiết đơn hàng:** Hiển thị ảnh bìa, tên sách, số lượng, đơn giá đã áp mức giảm sự kiện cao nhất và thành tiền từng dòng.
 - **Cột phải:**
-  - **Khối ④ — Mã giảm giá (Coupon):** Ô input nhập mã + nút `[Áp dụng]` / `[Bỏ mã]`.
-  - **Khối ⑤ — Tóm tắt đơn hàng:** Tạm tính, Vận chuyển (Miễn phí), Giảm giá Coupon, **Tổng thanh toán**, nút chính **`[Đặt hàng]`**.
+  - **Khối Phương thức thanh toán (4 lựa chọn):**
+    - Thanh toán khi nhận hàng (COD)
+    - Chuyển khoản ngân hàng (VietQR)
+    - Cổng thanh toán VNPay
+    - Ví điện tử MoMo
+  - **Khối Mã khuyến mãi và Tổng cộng:** Ô nhập mã giảm giá kèm nút `Áp dụng` / `Bỏ mã`, dòng Tạm tính, Vận chuyển, Giảm giá, **Tổng thanh toán** và nút chốt đơn **`Thanh toán ngay`**.
 
-### Chú thích nghiệp vụ (Figma Annotations)
-
-- **① Validation Địa chỉ:** Bắt buộc nhập đủ Họ tên, SĐT, Địa chỉ (`min 1`). Nếu là địa chỉ mới, hệ thống tự động lưu vào Sổ địa chỉ sau khi tạo đơn thành công.
-- **③ Quy tắc chọn Thanh toán:** Mặc định chọn `COD`. Nếu chọn `VNPAY`, chuyển hướng sang cổng VNPay Sandbox ký HMAC-SHA512. Nếu chọn `MOMO` mà cổng bảo trì (`MOMO_UNAVAILABLE`), hiển thị **Popup 1B** hỏi ý kiến khách hàng — **không tự ý chuyển trang**. Trên trang Chi tiết đơn (`/orders/[id]`), đơn còn `unpaid`/`failed` được phép đổi phương thức thanh toán online khác trước khi bấm Thanh toán lại.
-- **④ Quy tắc Coupon:** Tự động viết hoa (`toUpperCase()`), kiểm tra hiệu lực, lượt dùng, đơn tối thiểu (`minOrderValue`) và trần giảm tối đa (`maxDiscount`).
-- **⑤ Trừ tồn kho:** Khi bấm `[Đặt hàng]`, chạy MongoDB Transaction kiểm tra và trừ tồn kho tức thời; hết hàng thì rollback và báo tên sách cụ thể.
+### Ghi chú quy tắc nghiệp vụ
+1. **Kiểm tra địa chỉ:** Bắt buộc có đủ người nhận, số điện thoại và địa chỉ trước khi gửi form. Nếu khách nhập địa chỉ mới chưa có trong sổ, hệ thống tự lưu vào danh sách địa chỉ sau khi tạo đơn.
+2. **Điều phối cổng thanh toán:** Mặc định chọn `COD`. Khi chọn `VNPAY`, hệ thống sinh URL thanh toán ký `HMAC-SHA512`. Khi chọn `MOMO` nhưng cổng không kết nối được (`MOMO_UNAVAILABLE`), giao diện mở **Hộp thoại 1B** để hỏi ý kiến khách thay vì tự chuyển trang.
+3. **Kiểm tra mã giảm giá:** Chuẩn hóa chữ in hoa, đối chiếu thời hạn hiệu lực, số lượt dùng còn lại, giá trị đơn tối thiểu (`minOrderValue`) và giới hạn giảm tối đa (`maxDiscount`).
+4. **Trừ tồn kho tức thời:** Khi bấm `Thanh toán ngay`, Backend mở MongoDB Transaction kiểm tra và trừ kho; nếu thiếu hàng thì hủy Transaction và báo rõ tên cuốn sách bị thiếu.
 
 ---
 
-## Màn hình 1B: Popup Xác nhận Chuyển đổi Thanh toán (MoMo Maintenance Dialog)
+## Màn hình 1B: Hộp thoại Xác nhận khi Cổng MoMo Bảo trì
 
-### Bố cục khung (Modal giữa màn hình)
+### Bố cục hiển thị (Cửa sổ thông báo giữa màn hình)
+- **Tiêu đề:** `Cổng MoMo đang tạm bảo trì`
+- **Nội dung:** *"Hiện không thể kết nối cổng thanh toán MoMo. Bạn có muốn chuyển đơn hàng này sang Chuyển khoản ngân hàng (VietQR) để thanh toán ngay không?"*
+- **Nút thao tác:**
+  - Nút xác nhận (xanh): **`Chuyển sang VietQR`**
+  - Nút hủy (xám): **`Để sau (Xem đơn hàng)`** *(tại trang `/orders`)* hoặc **`Đóng`** *(khi thanh toán lại tại `/orders/[id]`)*
 
-- Icon cảnh báo màu cam.
-- Tiêu đề: **"Cổng MoMo đang tạm bảo trì"**
-- Nội dung: *"Hiện không thể kết nối cổng thanh toán MoMo. Bạn có muốn chuyển đơn hàng này sang Chuyển khoản ngân hàng (VietQR) để thanh toán ngay không?"*
-- 2 nút hành động:
-  - Nút chính (Xanh): **`[Chuyển sang VietQR]`**
-  - Nút phụ (Xám): **`[Để sau (Xem đơn hàng)]`**
-
-### Chú thích nghiệp vụ (Figma Annotations)
-
-- **① Bấm `[Chuyển sang VietQR]`:** Gọi `POST /api/v1/payment/create/:id` với `{ fallback: "vietqr" }` → đổi `paymentMethod` của đơn thành `PAYOS` và điều hướng sang **Màn hình 2**.
-- **② Bấm `[Để sau]`:** Đóng popup, điều hướng sang `/orders/:id` (đơn vẫn được giữ ở trạng thái `pending / unpaid` để thanh toán lại sau).
+### Ghi chú quy tắc nghiệp vụ
+1. **Khi bấm `Chuyển sang VietQR`:** Gọi `POST /api/v1/payment/create/:id` kèm `{ fallback: "vietqr" }`, cập nhật `paymentMethod` của đơn sang `PAYOS` và chuyển sang **Màn hình 2**.
+2. **Khi bấm `Để sau (Xem đơn hàng)` / `Đóng`:** Giữ đơn hàng ở trạng thái `pending / unpaid` tại `/orders/[id]`; tại đây khách có thể chọn lại sang `VietQR` hoặc `VNPay` trong danh sách phương thức thanh toán để thanh toán sau.
 
 ---
 
 ## Màn hình 2: Trang Quét mã Chuyển khoản VietQR (`/payment/transfer/[id]`)
 
-### Bố cục khung (Layout 2 cột cân bằng 50% — 50%)
-
-- **Cột trái:** Khung ảnh **Mã QR động VietQR** (`320x320`) + dòng hướng dẫn giữ nguyên nội dung chuyển khoản.
+### Bố cục hiển thị (2 cột cân đối)
+- **Cột trái:** Khung hiển thị ảnh **Mã QR chuyển khoản VietQR** (`320x320`) và lưu ý giữ đúng nội dung chuyển khoản.
 - **Cột phải:**
-  - 5 dòng thông tin kèm nút **Copy**: Ngân hàng (`970422`), Số tài khoản, Chủ tài khoản, Số tiền, Nội dung (`SUPERBOOK-xxxxxx`).
-  - Nút xanh: **`[Tôi đã chuyển khoản]`**
-  - Nút viền đỏ: **`[Hủy thanh toán]`**
+  - Thông tin tài khoản thụ hưởng kèm nút sao chép từng dòng: Mã ngân hàng (`970422`), Số tài khoản, Chủ tài khoản, Số tiền thanh toán, Nội dung chuyển khoản (`SUPERBOOK-xxxxxx`).
+  - Nút xác nhận (xanh): **`Tôi đã chuyển khoản`**
+  - Nút hủy (viền đỏ): **`Hủy thanh toán`**
 
-### Chú thích nghiệp vụ (Figma Annotations)
-
-- **① Polling tự động (10 giây/lần):** Kiểm tra trạng thái đơn; nếu đơn bị tự hủy quá hạn (`canceled`), hiện banner cảnh báo đỏ và vô hiệu hóa (disable) cả 2 nút thanh toán/hủy.
-- **② Nút `[Tôi đã chuyển khoản]`:** Gọi `PUT /api/v1/payment/confirm/:id` → chuyển `paymentStatus = paid`, `purchaseStatus = processing`.
-
----
-
-## Màn hình 3: Admin — Tạo / Sửa Sự kiện Khuyến mại (`/admin/events`)
-
-### Bố cục khung (Modal Form)
-
-- Tên sự kiện `*`, Mô tả, Phần trăm giảm giá (`1–100%`) `*`, Ngày bắt đầu `*`, Ngày kết thúc `*`.
-- **Phạm vi áp dụng (`applyType`) `*`:** Dropdown 3 lựa chọn:
-  - `all` (Toàn bộ cửa hàng) → Ẩn ô chọn danh sách.
-  - `categories` (Theo danh mục) → Hiện Multi-select Danh mục (`categoryIds`).
-  - `products` (Theo sách cụ thể) → Hiện Multi-select Sách (`bookIds`).
-
-### Chú thích nghiệp vụ (Figma Annotations)
-
-- **① Đổi phạm vi khi sửa:** Nếu Admin đổi từ `products` sang `categories`, hệ thống tự động xóa rỗng mảng `bookIds` cũ để tránh áp giảm giá nhầm.
-- **② Xung đột nhiều sự kiện:** Khi 1 sách thuộc nhiều sự kiện `active` cùng lúc, hệ thống chỉ áp **1 mức `%` giảm cao nhất** (không cộng dồn).
+### Ghi chú quy tắc nghiệp vụ
+1. **Tự động kiểm tra trạng thái đơn (10 giây/lần):** Định kỳ kiểm tra xem đơn có bị hủy quá hạn (`canceled`) hay không; nếu đơn đã hủy thì hiện cảnh báo đỏ và khóa cả hai nút thao tác.
+2. **Nút `Tôi đã chuyển khoản`:** Gọi `PUT /api/v1/payment/confirm/:id`, chuyển đơn sang `paymentStatus = paid`, `purchaseStatus = processing` và điều hướng tới `/payment/return` hiển thị xác nhận thanh toán.
+3. **Nút `Hủy thanh toán`:** Gọi `PUT /api/v1/payment/cancel/:id`, đánh dấu `paymentStatus = failed` và điều hướng tới `/payment/cancel` kèm nút **Thanh toán lại**.
 
 ---
 
-## Màn hình 4: Admin — Quản lý Phiếu nhập hàng (`/admin/supply-receipts`)
+## Màn hình 3: Quản trị Sự kiện Giảm giá (`/admin/events`)
 
-### Bố cục khung
+### Bố cục hiển thị (Cửa sổ Tạo / Sửa Sự kiện)
+- Các trường thông tin: Tên sự kiện (bắt buộc, không trùng), Mô tả, Phần trăm giảm giá (`1 - 100%`), Ngày bắt đầu, Ngày kết thúc.
+- Ô chọn **Phạm vi áp dụng (`applyType`)**:
+  - `all` (Toàn bộ cửa hàng): ẩn ô chọn danh sách con.
+  - `categories` (Theo danh mục): hiển thị ô chọn nhiều Danh mục (`categoryIds`).
+  - `products` (Theo sách cụ thể): hiển thị ô chọn nhiều Đầu sách (`bookIds`).
 
-- Thanh lọc trạng thái (`Tất cả / Chờ duyệt / Hoàn thành / Đã hủy`) + Ô tìm kiếm *(Theo tên Nhà cung cấp hoặc Mã phiếu 24 ký tự)* + nút **`[+ Thêm phiếu nhập mới]`**.
-- Bảng danh sách hiển thị đầy đủ **Mã phiếu (24 ký tự)**, Nhà cung cấp, Ngày nhập, Tổng tiền, Trạng thái, Hành động (`Xem / Sửa / Duyệt`).
-- Thanh phân trang cuối bảng (`Hiển thị 1–5 trên tổng N kết quả`).
+### Ghi chú quy tắc nghiệp vụ
+1. **Làm sạch dữ liệu khi đổi phạm vi:** Khi sửa sự kiện từ phạm vi `products` sang `categories` (hoặc `all`), hệ thống tự xóa rỗng mảng không còn dùng (`bookIds = []`) để tránh áp nhầm khuyến mại cũ.
+2. **Quy tắc chọn mức giảm cao nhất:** Nếu một cuốn sách nằm trong nhiều sự kiện đang `active`, hệ thống tự động lấy mức phần trăm giảm lớn nhất.
 
-### Chú thích nghiệp vụ (Figma Annotations)
+---
 
-- **① Tìm kiếm Debounced 500ms:** Giảm tải truy vấn Backend; tự nhận diện chuỗi 24 ký tự Hex để tìm chính xác theo `_id`, ngược lại tìm theo tên Nhà cung cấp (`$regex`).
-- **② Quy tắc khóa sửa (Edit Lock):** Phiếu ở trạng thái `completed` hoặc `canceled` chuyển sang chế độ **chỉ xem (read-only)**, ẩn nút Lưu để đảm bảo toàn vẹn tồn kho.
+## Màn hình 4: Quản trị Phiếu nhập hàng (`/admin/supply-receipts`)
+
+### Bố cục hiển thị
+- Thanh công cụ phía trên: Bộ lọc trạng thái (`Tất cả / Chờ xử lý / Hoàn thành / Đã hủy`), ô tìm kiếm (*Tìm theo ID phiếu nhập hoặc tên nhà cung cấp*) và nút **`+ Thêm phiếu nhập`**.
+- Bảng dữ liệu: Mã phiếu nhập (hiển thị đầy đủ 24 ký tự), Nhà cung cấp, Ngày nhập, Tổng tiền, Trạng thái và cột Thao tác (`Xem / Sửa / Duyệt / Hủy`).
+- Thanh phân trang cuối bảng (5 phiếu mỗi trang).
+
+### Ghi chú quy tắc nghiệp vụ
+1. **Tìm kiếm có độ trễ 500ms:** Giảm số lần gọi API liên tục khi gõ phím; nếu chuỗi nhập vào khớp định dạng 24 ký tự Hex thì tìm chính xác theo `_id`, ngược lại tìm gần đúng theo tên Nhà cung cấp.
+2. **Khóa sửa phiếu đã xử lý:** Khi phiếu đã chuyển sang `completed` hoặc `canceled`, cửa sổ chi tiết tự chuyển sang chế độ chỉ xem (`Xem thông tin phiếu nhập`), khóa toàn bộ ô số lượng/đơn giá nhập và ẩn nút Lưu.

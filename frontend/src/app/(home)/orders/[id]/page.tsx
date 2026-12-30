@@ -681,7 +681,8 @@ export default function OrderOrderDetailPage() {
                         </p>
                       </div>
                     )}
-                  {order.paymentStatus === "unpaid" &&
+                  {order.purchaseStatus !== "canceled" &&
+                    order.paymentStatus === "unpaid" &&
                     order.paymentMethod === "COD" && (
                       <div className="bg-orange-50 text-orange-700 p-3 rounded-md text-sm flex items-start gap-2">
                         <Banknote className="w-4 h-4 mt-0.5" />
